@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.modules.services.hypr
 import qs.modules.services.media
@@ -50,15 +49,9 @@ Item {
     // waere schmaler zu gedraengt. Die Reihe oben darf breiter werden.
     readonly property real minWidth: 250
 
-    // Grundfarbe der Karte: der Mittelton des Covers, kraeftig abgedunkelt und
-    // entsaettigt – sonst leuchtet die Leiste. Kennt der Service keine Farbe
-    // (kein Cover), bleibt es beim Theme-Grund.
-    readonly property color cardColor: Media.artColor.a > 0
-        ? Qt.hsla(Media.artColor.hslHue,
-                  Math.min(Media.artColor.hslSaturation, 0.30),
-                  0.14,
-                  1)
-        : Colors.background
+    // Grundfarbe der Karte: eingeklappt der Theme-Grund, ausgeklappt dieselbe
+    // ruhige Flaeche – kein unscharfes Cover mehr, das den Text unruhig macht.
+    readonly property color cardColor: Colors.background
 
     // Hoehen: eingeklappt wie die anderen Karten. Ausgeklappt weicht die
     // Leisten-Zeile zur Seite und die Karte gehoert allein dem Panel – sie ist
@@ -111,84 +104,18 @@ Item {
         maxRadius: root.cardRadius
         borderWidth: root.borderWidth
         borderColor: root.borderColor
-        // Eingeklappt der normale Theme-Grund, ausgeklappt der Ton des Covers
-        // (und darueber dessen unscharfes Bild, siehe unten).
+        // Eingeklappt der normale Theme-Grund, ausgeklappt derselbe – die
+        // Karte bleibt eine Flaeche, auch wenn sie waechst.
         baseColor: root.expanded ? root.cardColor : Colors.alpha(Colors.background, Appearance.surfaceAlpha)
 
         Behavior on baseColor {
             ColorAnimation { duration: 400 }
         }
 
-        // ---- Unscharfes Cover als Kartengrund ----
-        // Nur im ausgeklappten Zustand. Das `clip` der Karte schneidet
-        // rechteckig, deshalb bekommt der Effekt dieselbe Rundung als Maske –
-        // sonst stuende das Bild in den Ecken ueber.
-        Image {
-            id: bgArt
-
-            anchors.fill: parent
-            source: Media.art
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            // Klein laden reicht: es wird ohnehin zerblurrt, und so kostet der
-            // Effekt einen Bruchteil.
-            sourceSize.width: 128
-            sourceSize.height: 128
-            visible: false
-        }
-
-        Item {
-            id: bgMask
-
-            anchors.fill: parent
-            layer.enabled: true
-            visible: false
-
-            Rectangle {
-                anchors.fill: parent
-                radius: pill.radius
-                color: "black"
-            }
-        }
-
-        MultiEffect {
-            anchors.fill: parent
-
-            source: bgArt
-            // `autoPadding` wuerde den Effekt ueber die Karte hinauswachsen
-            // lassen, damit der Blur ausfransen kann – hier unerwuenscht.
-            autoPaddingEnabled: false
-            blurEnabled: true
-            blur: 1
-            blurMax: 72
-            // abdunkeln und entsaettigen, sonst ist kein Text mehr lesbar
-            brightness: -0.55
-            saturation: -0.35
-            maskEnabled: true
-            maskSource: bgMask
-
-            opacity: root.expanded && bgArt.status === Image.Ready ? 1 : 0
-            visible: opacity > 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-            }
-        }
-
-        // Schleier in der Cover-Farbe darueber: erst das macht aus dem noch
-        // erkennbaren Bild einen ruhigen Grund, auf dem Text steht.
-        Rectangle {
-            anchors.fill: parent
-
-            radius: pill.radius
-            color: Colors.alpha(root.cardColor, 0.55)
-            opacity: root.expanded ? 1 : 0
-            visible: opacity > 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-            }
-        }
+        // ---- Kartengrund ----
+        // Bewusst flach: kein unscharfes Cover mehr hinter dem Inhalt. Es
+        // machte den kleinen Text unruhig und kostete bei jedem Titelwechsel
+        // einen Blur-Durchlauf.
 
         // Solange der Zeiger auf der Karte steht, bleibt sie offen. Weil die
         // Karte beim Aufklappen unter dem Zeiger waechst, bleibt der Hover
@@ -288,7 +215,7 @@ Item {
                     Layout.preferredHeight: root.artSize
                     Layout.alignment: Qt.AlignVCenter
 
-                    radius: 4
+                    radius: width / 2
                     color: Colors.surfaceContainer
                     clip: true
 
@@ -441,8 +368,8 @@ Item {
             id: panel
 
             topOffset: root.panelTop
-            padding: root.padding
-            tint: root.cardColor
+            padding: 16
+            tint: Colors.background
             opacity: root.expanded ? 1 : 0
             visible: opacity > 0
 

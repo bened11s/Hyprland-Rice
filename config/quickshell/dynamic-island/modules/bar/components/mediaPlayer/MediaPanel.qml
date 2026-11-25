@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import qs.modules.services.media
-import qs.modules.services.audio
 
 import qs
 import qs.modules.services.config
@@ -13,19 +12,19 @@ import qs.modules.services.config
 // waechst die Pille nach unten, statt dass darunter ein zweites Fenster
 // aufpoppt: eine Flaeche, keine Naht.
 //
-// Von oben nach unten: Quellenwahl (eigene, abgesetzte Karte), grosses Cover
-// mit Visualiser-Ring, Titel, Fortschritt mit den beiden Zeiten, Transport,
-// darunter – nur bei Spotify – voriger und naechster Titel (QueueRow).
+// Von oben nach unten: Quellenzeile, Cover mit duennem Fortschrittsring,
+// die beiden Zeiten, Titel, Transport, darunter – nur bei Spotify – der
+// Songtext und die Warteschlange. Alles mittig, ohne Kaesten und Trennlinien;
+// die Farbe kommt aus dem Theme, nicht mehr aus dem Cover.
 Item {
     id: panel
 
     // Oberkante innerhalb der Karte (= Unterkante der Icon-Reihe)
     property real topOffset: 0
     // Grundfarbe der Karte – die Flaechen hier drin setzen sich davon ab,
-    // statt feste Theme-Toene zu nehmen. Sonst beisst sich das Blau des
-    // Themes mit einer vom Cover eingefaerbten Karte.
+    // statt feste Theme-Toene zu nehmen.
     property color tint: Colors.background
-    property real padding: 14
+    property real padding: 16
     // Teile ein-/ausblenden (Notch-Medienseite: Config.notch.media*)
     property bool showSources: true
     property bool showCover: true
@@ -35,21 +34,15 @@ Item {
     property bool showControls: true
     property bool showQueue: true
 
-    // Cover samt Ring fuellen die Karte bis auf den Rand. Die Rechnung laeuft
-    // von aussen nach innen: das Aussenmass steht fest (Kartenbreite minus
-    // Rand), davon gehen Balkenlaenge und Luft ab, der Rest ist das Bild.
-    readonly property real ringMax: 16      // maximale Balkenlaenge
-    readonly property real ringGap: 8       // Luft zwischen Bild und Balken
-    readonly property real ringInset: 10    // Luft zwischen Ring und Kartenrand
-    readonly property real ringBox: panel.width - panel.padding * 2 - panel.ringInset * 2
-    // Obergrenze fuer das Cover – das Medien-Untermenue der Notch ist breit,
-    // dort sollen nur die Zeilen die Breite nutzen, nicht das Bild
-    property real maxCoverSize: Infinity
+    // Cover samt Ring: das Bild ist die feste Groesse, der Ring liegt mit
+    // etwas Luft darum. Die Rechnung laeuft von innen nach aussen.
+    property real maxCoverSize: 176
+    readonly property real ringGap: 7
+    readonly property real ringThickness: 3
+    readonly property real ringSize: panel.coverSize + (panel.ringGap + panel.ringThickness) * 2
     readonly property real coverSize: Math.min(panel.maxCoverSize,
-        Math.max(48, panel.ringBox - (panel.ringGap + panel.ringMax) * 2))
-    readonly property int coverDecode: Number.isFinite(panel.maxCoverSize) ? panel.maxCoverSize * 2 : 380
-    // Innenkante des Rings – die Balken wachsen von hier nach aussen
-    readonly property real ringRadius: panel.coverSize / 2 + panel.ringGap
+        Math.max(96, panel.width - panel.padding * 2 - 28))
+    readonly property int coverDecode: Number.isFinite(panel.maxCoverSize) ? Math.ceil(panel.maxCoverSize * 2) : 380
 
     // Platz, den die Karte fuer das Panel bereithalten muss
     readonly property real outerHeight: panel.implicitHeight
@@ -71,59 +64,114 @@ Item {
             leftMargin: panel.padding
             rightMargin: panel.padding
         }
-        spacing: 12
+        spacing: 10
 
         // ---- Quellenwahl ----
-        // Eigene Karte mit abgesetztem Grund und Rand: das ist der einzige
-        // Teil, der den Zustand des Players aendert, statt ihn nur
-        // anzuzeigen – das darf man sehen.
-        // Im Layout steht nur die Kopfzeile; die aufgeklappte Liste legt sich
-        // ueber das Cover, statt alles darunter nach unten zu schieben.
+        // Nur eine ruhige Zeile: Punkt, Name der Quelle, Pfeil. Aufgeklappt
+        // legt sich die Liste mit eigenem Grund ueber das Cover, statt alles
+        // darunter nach unten zu schieben.
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 32
+            Layout.preferredHeight: 24
             visible: panel.showSources
             z: 1
 
             Rectangle {
                 width: parent.width
-                height: sources.implicitHeight + 8
+                height: sources.implicitHeight
 
-                radius: 10
+                radius: 12
                 // offen deckend, sonst scheint das Cover durch die Liste
-                color: Colors.alpha(Colors.shade(panel.tint, 0.05), sources.open ? 1 : panel.tint.a)
-                border.width: 1
+                color: Colors.alpha(Colors.shade(panel.tint, 0.05), 1)
+                border.width: sources.open ? 1 : 0
                 border.color: Colors.alpha(Colors.outline, 0.4)
+                opacity: sources.open ? 1 : 0
+                visible: opacity > 0
 
-                // schluckt Klicks, damit nichts unter der Liste reagiert
-                MouseArea {
-                    anchors.fill: parent
+                Behavior on opacity {
+                    NumberAnimation { duration: 140 }
+                }
+            }
+
+            ColumnLayout {
+                id: sources
+
+                property bool open: false
+
+                width: parent.width
+                spacing: 0
+
+                // Kopfzeile: zeigt die aktuelle Quelle, klappt die Liste auf
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 24
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        // Punkt = spielt gerade
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            width: 5
+                            height: 5
+                            radius: 2.5
+                            color: Colors.primary
+                            opacity: Media.playing ? 1 : 0.4
+
+                            Behavior on opacity {
+                                NumberAnimation { duration: 200 }
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            font.family: Config.font
+
+                            text: (Media.source || I18n.tr("Keine Quelle")).toUpperCase()
+                            color: Colors.fgSurfaceVariant
+                            font.pixelSize: 9
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 1
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: sources.open ? "expand_less" : "expand_more"
+                            color: Colors.fgSurfaceVariant
+                            font.family: "Material Symbols Outlined"
+                            font.pixelSize: 13
+                        }
+                    }
+
+                    HoverHandler {
+                        id: sourceHover
+
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    TapHandler {
+                        onTapped: sources.open = !sources.open
+                    }
                 }
 
-                ColumnLayout {
-                    id: sources
+                // Die Liste. Sie zaehlt in die implicitHeight, dadurch
+                // waechst der Grund beim Aufklappen von selbst mit.
+                Repeater {
+                    model: sources.open ? Media.players : null
 
-                    property bool open: false
+                    delegate: Rectangle {
+                        id: entry
 
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: 4
-                    }
-                    spacing: 0
+                        required property var modelData
+                        readonly property bool current: Media.active === entry.modelData
 
-                    // Kopfzeile: zeigt die aktuelle Quelle, klappt die Liste auf
-                    Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 24
 
                         radius: 8
-                        color: sourceHover.hovered ? Colors.shade(panel.tint, 0.11) : "transparent"
-
-                        Behavior on color {
-                            ColorAnimation { duration: 140 }
-                        }
+                        color: entryHover.hovered ? Colors.shade(panel.tint, 0.11) : "transparent"
 
                         Text {
                             font.family: Config.font
@@ -132,98 +180,40 @@ Item {
                                 leftMargin: 8
                                 verticalCenter: parent.verticalCenter
                             }
-                            width: parent.width - 32
+                            width: parent.width - 30
 
-                            text: Media.source || I18n.tr("Keine Quelle")
-                            color: Colors.fgBackground
+                            text: Media.identityOf(entry.modelData)
+                            color: entry.current ? Colors.primary : Colors.fgSurfaceVariant
                             font.pixelSize: 10
-                            font.weight: Font.DemiBold
+                            font.weight: Font.Medium
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        // Punkt = spielt gerade
+                        Rectangle {
                             anchors {
                                 right: parent.right
-                                rightMargin: 8
+                                rightMargin: 10
                                 verticalCenter: parent.verticalCenter
                             }
+                            visible: entry.modelData.isPlaying
 
-                            text: sources.open ? "keyboard_arrow_up" : "keyboard_arrow_down"
-                            color: Colors.fgSurfaceVariant
-                            font.family: "Material Symbols Outlined"
-                            font.pixelSize: 14
+                            width: 5
+                            height: 5
+                            radius: 2.5
+                            color: Colors.primary
                         }
 
                         HoverHandler {
-                            id: sourceHover
+                            id: entryHover
 
                             cursorShape: Qt.PointingHandCursor
                         }
 
                         TapHandler {
-                            onTapped: sources.open = !sources.open
-                        }
-                    }
-
-                    // Die Liste. Sie zaehlt in die implicitHeight, dadurch
-                    // waechst die Karte beim Aufklappen von selbst mit.
-                    Repeater {
-                        model: sources.open ? Media.players : null
-
-                        delegate: Rectangle {
-                            id: entry
-
-                            required property var modelData
-                            readonly property bool current: Media.active === entry.modelData
-
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 22
-
-                            radius: 8
-                            color: entryHover.hovered ? Colors.shade(panel.tint, 0.11) : "transparent"
-
-                            Text {
-                                font.family: Config.font
-                                anchors {
-                                    left: parent.left
-                                    leftMargin: 8
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                width: parent.width - 30
-
-                                text: Media.identityOf(entry.modelData)
-                                color: entry.current ? Colors.primary : Colors.fgSurfaceVariant
-                                font.pixelSize: 10
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            // Punkt = spielt gerade
-                            Rectangle {
-                                anchors {
-                                    right: parent.right
-                                    rightMargin: 10
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                visible: entry.modelData.isPlaying
-
-                                width: 5
-                                height: 5
-                                radius: 2.5
-                                color: Colors.primary
-                            }
-
-                            HoverHandler {
-                                id: entryHover
-
-                                cursorShape: Qt.PointingHandCursor
-                            }
-
-                            TapHandler {
-                                onTapped: {
-                                    Media.select(entry.modelData);
-                                    sources.open = false;
-                                }
+                            onTapped: {
+                                Media.select(entry.modelData);
+                                sources.open = false;
                             }
                         }
                     }
@@ -231,49 +221,23 @@ Item {
             }
         }
 
-        // ---- Cover mit Ring ----
+        // ---- Cover mit Fortschrittsring ----
+        // Der Ring liegt hinter dem Bild: die Spur ist immer da, der Bogen
+        // zeigt die Stelle im Titel und laesst sich ziehen.
         Item {
-            Layout.preferredWidth: (panel.ringRadius + panel.ringMax) * 2
-            Layout.preferredHeight: (panel.ringRadius + panel.ringMax) * 2
+            Layout.preferredWidth: panel.ringSize
+            Layout.preferredHeight: panel.ringSize
             Layout.alignment: Qt.AlignHCenter
             visible: panel.showCover
 
-            // Der Ring: ein Balken je cava-Band, im Kreis angeordnet.
-            // Jeder sitzt auf seinem Winkel und waechst nach aussen,
-            // deshalb liegt der Mittelpunkt bei Radius + halbe Laenge.
-            Repeater {
-                // Aus: keine Balken, statt unsichtbare weiterzurechnen
-                model: panel.showRing ? Cava.bars : 0
+            ProgressRing {
+                anchors.fill: parent
+                visible: panel.showRing
 
-                delegate: Rectangle {
-                    id: spike
-
-                    required property int index
-
-                    readonly property real angle: (spike.index / Cava.bars) * 2 * Math.PI
-                    // Versteckt (Pille im Notch-Layout, zugeklapptes
-                    // Untermenue) liegt der Ring still, statt fuer niemanden
-                    // 30x pro Sekunde zu rechnen
-                    readonly property real len: 3 + (panel.visible ? Cava.values[spike.index] ?? 0 : 0) * panel.ringMax
-                    readonly property real dist: panel.ringRadius + len / 2
-
-                    width: 2.5
-                    height: spike.len
-                    radius: width / 2
-                    color: Colors.primary
-                    opacity: Media.playing ? 1 : 0.3
-
-                    x: parent.width / 2 + Math.sin(spike.angle) * spike.dist - width / 2
-                    y: parent.height / 2 - Math.cos(spike.angle) * spike.dist - height / 2
-                    rotation: (spike.index / Cava.bars) * 360
-
-                    // Kein Behavior auf height: die Spitzen folgen cava
-                    // direkt (siehe widgets/Visualizer.qml – sonst zeichnet
-                    // die Leiste dauerhaft mit Monitorrate)
-                    Behavior on opacity {
-                        NumberAnimation { duration: 200 }
-                    }
-                }
+                thickness: panel.ringThickness
+                progress: panel.showProgress ? Media.progress : 0
+                interactive: panel.showProgress && Media.canSeek && Media.hasLength
+                onSeeked: fraction => Media.seek(fraction)
             }
 
             // ---- Cover ----
@@ -361,6 +325,47 @@ Item {
             }
         }
 
+        // ---- Zeiten ----
+        // Die Leiste ist weg, der Ring uebernimmt das Scrubben. Beide Zeiten
+        // stehen klein unter dem Cover. Der feste Rahmen haelt sie dort – ein
+        // Layout-Kind wuerde in der breiten Notch-Karte die volle Breite nehmen.
+        Item {
+            Layout.preferredWidth: panel.ringSize
+            Layout.preferredHeight: times.implicitHeight
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: -4
+            visible: panel.showProgress
+
+            RowLayout {
+                id: times
+
+                anchors.fill: parent
+                spacing: 8
+
+                Text {
+                    font.family: Config.font
+                    text: Media.formatTime(Media.position)
+                    color: Colors.fgSurfaceVariant
+                    font.pixelSize: 9
+                    font.weight: Font.Medium
+                    opacity: Media.hasLength ? 1 : 0.5
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    font.family: Config.font
+                    text: Media.hasLength ? Media.formatTime(Media.length) : "--:--"
+                    color: Colors.fgSurfaceVariant
+                    font.pixelSize: 9
+                    font.weight: Font.Medium
+                    opacity: Media.hasLength ? 1 : 0.5
+                }
+            }
+        }
+
         // ---- Titel ----
         Text {
             font.family: Config.font
@@ -369,16 +374,18 @@ Item {
 
             text: Media.title || I18n.tr("Nichts")
             color: Colors.fgBackground
-            font.pixelSize: 12
+            font.pixelSize: 13
             font.weight: Font.DemiBold
             horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
             elide: Text.ElideRight
         }
 
         Text {
             font.family: Config.font
             Layout.fillWidth: true
-            Layout.topMargin: -8
+            Layout.topMargin: -6
             visible: panel.showTitle && text !== ""
 
             text: Media.artist
@@ -389,120 +396,43 @@ Item {
             elide: Text.ElideRight
         }
 
-        // ---- Fortschritt ----
-        // Abgelaufene Zeit links, Gesamtlaenge rechts, der Slider dazwischen.
-        RowLayout {
-            Layout.fillWidth: true
-            visible: panel.showProgress
-            spacing: 8
-
-            Text {
-                font.family: Config.font
-                text: Media.formatTime(Media.position)
-                color: Colors.fgSurfaceVariant
-                font.pixelSize: 9
-                font.weight: Font.Medium
-            }
-
-            Rectangle {
-                id: track
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: 4
-                Layout.alignment: Qt.AlignVCenter
-
-                radius: height / 2
-                color: Colors.alpha(Colors.outline, 0.5)
-                // Ohne bekannte Laenge gibt es nichts anzuzeigen
-                opacity: Media.hasLength ? 1 : 0.4
-
-                Rectangle {
-                    anchors {
-                        left: parent.left
-                        top: parent.top
-                        bottom: parent.bottom
-                    }
-                    width: parent.width * Media.progress
-
-                    radius: parent.radius
-                    color: Colors.primary
-                }
-
-                // Trefferflaeche hoeher als der Balken – 4px trifft niemand
-                Item {
-                    id: hit
-
-                    anchors.centerIn: parent
-                    width: parent.width
-                    height: 16
-
-                    TapHandler {
-                        enabled: Media.canSeek && Media.hasLength
-                        onTapped: point => Media.seek(point.position.x / hit.width)
-                    }
-
-                    DragHandler {
-                        id: scrub
-
-                        enabled: Media.canSeek && Media.hasLength
-                        target: null
-                        yAxis.enabled: false
-
-                        onCentroidChanged: if (scrub.active) Media.seek(scrub.centroid.position.x / hit.width)
-                    }
-
-                    HoverHandler {
-                        cursorShape: Media.hasLength ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    }
-                }
-            }
-
-            Text {
-                font.family: Config.font
-                text: Media.hasLength ? Media.formatTime(Media.length) : "--:--"
-                color: Colors.fgSurfaceVariant
-                font.pixelSize: 9
-                font.weight: Font.Medium
-            }
-        }
-
-
         // ---- Transport ----
+        // Zwei nackte Knoepfe, dazwischen der gefuellte Play-Kreis.
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 2
             visible: panel.showControls
-            spacing: 14
+            spacing: 26
 
             MediaButton {
                 icon: "skip_previous"
-                outlined: true
-                size: 20
+                size: 22
+                iconColor: Colors.fgBackground
                 active: Media.canPrevious
                 onTriggered: Media.previous()
             }
 
             MediaButton {
                 icon: Media.playing ? "pause" : "play_arrow"
-                outlined: true
-                size: 26
+                size: 20
+                filled: true
                 active: Media.canToggle
                 onTriggered: Media.playPause()
             }
 
             MediaButton {
                 icon: "skip_next"
-                outlined: true
-                size: 20
+                size: 22
+                iconColor: Colors.fgBackground
                 active: Media.canNext
                 onTriggered: Media.next()
             }
         }
 
         // ---- Songtext ----
-        // Nur mit Config.media.lyrics. Derselbe Bauplan wie die Warteschlange
-        // darunter: Haarlinie, Block mit animierter Wunschhoehe, der auf Null
-        // faehrt, wenn es nichts zu zeigen gibt. Ob der Text aufgeklappt ist,
-        // weiss nur LyricsView (lokal, nicht in der Config).
+        // Nur mit Config.media.lyrics. Block mit animierter Wunschhoehe, der
+        // auf Null faehrt, wenn es nichts zu zeigen gibt. Ob der Text
+        // aufgeklappt ist, weiss nur LyricsView (lokal, nicht in der Config).
         Item {
             id: lyricsBlock
 
@@ -535,13 +465,6 @@ Item {
                 }
                 spacing: 2
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    Layout.bottomMargin: 4
-                    color: Colors.alpha(Colors.outline, 0.35)
-                }
-
                 LyricsView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: implicitHeight
@@ -553,11 +476,11 @@ Item {
 
         // ---- Warteschlange ----
         // Voriger und naechster Titel aus der Spotify-Queue (MediaQueue), als
-        // zwei ruhige Zeilen unter einer Haarlinie. Gibt es keine Queue
-        // (anderer Player, Extension nicht verbunden), faehrt der Block auf
-        // Null zusammen – der obere Teil sieht dann aus wie ohne ihn. Der
-        // Abstand zur Transportreihe steckt mit im Block (topMargin hebt den
-        // Layout-Abstand auf), damit zusammengeklappt auch die Luft weg ist.
+        // zwei ruhige Zeilen. Gibt es keine Queue (anderer Player, Extension
+        // nicht verbunden), faehrt der Block auf Null zusammen – der obere
+        // Teil sieht dann aus wie ohne ihn. Der Abstand zur Transportreihe
+        // steckt mit im Block (topMargin hebt den Layout-Abstand auf), damit
+        // zusammengeklappt auch die Luft weg ist.
         //
         // Darunter ein Umschalter "Warteschlange · N weitere", der die
         // restlichen Titel als kompakte, scrollbare Liste aufklappt
@@ -570,7 +493,7 @@ Item {
             // Weitere Titel nach "Als Naechstes"
             readonly property int more: Math.max(0, MediaQueue.next.length - 1)
             readonly property bool open: Config.media.queueOpen && queue.more > 0
-            // Luft ueber der Haarlinie, gehoert zum Block
+            // Luft ueber dem Block, gehoert zu ihm
             readonly property real gap: layout.spacing
 
             Layout.fillWidth: true
@@ -607,13 +530,6 @@ Item {
                     topMargin: queue.gap
                 }
                 spacing: 2
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    Layout.bottomMargin: 4
-                    color: Colors.alpha(Colors.outline, 0.35)
-                }
 
                 QueueRow {
                     visible: !!MediaQueue.previous

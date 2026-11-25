@@ -17,16 +17,32 @@ Item {
     // true = runder Rahmen um das Icon (im ausgeklappten Menue), false = nackt
     // in der Leiste, wo dafuer kein Platz ist
     property bool outlined: false
+    // true = gefuellter Kreis (Play im ausgeklappten Menue)
+    property bool filled: false
     // Luft zwischen Glyph und Rahmen
     property real outlinePadding: 9
+    // Trefferflaeche bei nackten Knoepfen
+    property real padding: 2
+    // Rand des gefuellten Kreises um das Glyph
+    property real fillPadding: 12
+
+    property color fillColor: Colors.fgBackground
+    property color fillIcon: Colors.background
+    property color iconColor: Colors.fgSurfaceVariant
 
     // Damit die Pille weiss, ob der Zeiger genau hier steht
     readonly property alias hovered: hover.hovered
 
     signal triggered
 
-    Layout.preferredWidth: button.outlined ? button.size + button.outlinePadding * 2 : button.size + 4
-    Layout.preferredHeight: button.outlined ? button.size + button.outlinePadding * 2 : button.size
+    readonly property real boxSize: button.outlined
+        ? button.size + button.outlinePadding * 2
+        : button.filled
+            ? button.size + button.fillPadding * 2
+            : button.size + button.padding * 2
+
+    Layout.preferredWidth: button.boxSize
+    Layout.preferredHeight: button.boxSize
     Layout.alignment: Qt.AlignVCenter
 
     opacity: button.active ? 1 : 0.35
@@ -37,11 +53,13 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: button.outlined
+        visible: button.outlined || button.filled
 
         radius: height / 2
-        color: hover.hovered && button.active ? Colors.surfaceContainer : "transparent"
-        border.width: 1
+        color: button.filled
+            ? (hover.hovered && button.active ? Colors.mix(button.fillColor, Colors.primary, 0.14) : button.fillColor)
+            : (hover.hovered && button.active ? Colors.surfaceContainer : "transparent")
+        border.width: button.outlined ? 1 : 0
         border.color: hover.hovered && button.active ? Colors.primary : Colors.alpha(Colors.outline, 0.5)
 
         Behavior on color {
@@ -56,7 +74,9 @@ Item {
         anchors.centerIn: parent
 
         text: button.icon
-        color: hover.hovered && button.active ? Colors.primary : Colors.fgSurfaceVariant
+        color: button.filled
+            ? button.fillIcon
+            : (hover.hovered && button.active ? Colors.primary : button.iconColor)
         font.family: "Material Symbols Outlined"
         font.pixelSize: button.size
 

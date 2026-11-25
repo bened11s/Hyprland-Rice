@@ -887,7 +887,7 @@ var strings = {
     "vinyl": "vinyl",
     "Visualiser": "Visualizer",
     "Visualiser in der Notch": "Visualizer in the notch",
-    "Visualiser-Ring": "Visualiser ring",
+    "Fortschrittsring": "Progress ring",
     "Visualiser-Stil": "Visualizer style",
     "voll": "full",
     "Voll geladen – das Kabel kann ab": "Fully charged – you can unplug it",
