@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 
 import qs
 import qs.modules.widgets
+import qs.modules.services.config
 
 // Ein Punkt im Workspace-Selektor.
 //
@@ -21,10 +22,13 @@ Item {
     required property int activeWsId
     required property var occupied
     required property int groupOffset
+    // "punkte" (Insel) oder "zahlen" (Leiste) – siehe Config.bar.workspaceStyle
+    required property string style
 
     readonly property int ws: root.groupOffset + root.index + 1
     readonly property bool isActive: root.activeWsId === root.ws
     readonly property bool isOccupied: root.occupied[root.ws] ?? false
+    readonly property bool numbers: root.style === "zahlen"
 
     readonly property real dotSize: 5
     readonly property real activeWidth: 18
@@ -51,16 +55,56 @@ Item {
     // Ohne Alignment würde das RowLayout den Punkt auf volle Kartenhöhe ziehen
     Layout.alignment: Qt.AlignVCenter
 
+    // Zahlenstil (Leiste): eine feste Ziffernpille, der aktive Workspace wird
+    // gefuellt. Punkte und Zahlen teilen sich denselben Trefferrahmen.
+    readonly property real numberWidth: 24
+    readonly property real numberHeight: 22
+
     // Der aktive Punkt zieht sich zur Pille. Weil die Breite aus dem Zustand
     // kommt, wächst das Layout – und damit die Karte – automatisch mit.
-    implicitWidth: (root.isActive ? root.activeWidth : root.dotSize) + root.hitPadding * 2
-    implicitHeight: root.hitHeight + root.hitPadding * 2
+    implicitWidth: root.numbers ? root.numberWidth + root.hitPadding
+                                : (root.isActive ? root.activeWidth : root.dotSize) + root.hitPadding * 2
+    implicitHeight: root.numbers ? root.numberHeight + root.hitPadding
+                                 : root.hitHeight + root.hitPadding * 2
 
     Morph on implicitWidth {}
 
+    // Zahlenstil
     Rectangle {
         anchors.centerIn: parent
 
+        visible: root.numbers
+        width: root.numberWidth
+        height: root.numberHeight
+        radius: 7
+
+        color: root.isActive ? Colors.primary
+             : hover.hovered ? Colors.alpha(Colors.fgSurface, 0.1)
+             : "transparent"
+
+        Behavior on color {
+            ColorAnimation { duration: 140 }
+        }
+
+        Text {
+            anchors.centerIn: parent
+
+            text: root.ws
+            color: root.isActive ? Colors.fgPrimary
+                 : root.isOccupied ? Colors.fgBackground
+                 : Colors.alpha(Colors.fgSurfaceVariant, 0.65)
+            font.family: Config.font
+            font.pixelSize: 11
+            font.weight: root.isActive || root.isOccupied ? Font.DemiBold : Font.Medium
+            font.features: { "tnum": 1 }
+        }
+    }
+
+    // Punkte-Stil
+    Rectangle {
+        anchors.centerIn: parent
+
+        visible: !root.numbers
         width: root.isActive ? root.activeWidth
              : root.isOccupied ? root.occupiedSize
              : root.dotSize

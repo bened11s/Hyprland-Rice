@@ -41,8 +41,8 @@ import qs.modules.services.config
 //   - WLAN/Bluetooth: WifiStatus (nmcli monitor) bzw. BluetoothService
 //   - VPN: der Vpn-Service mit NordVPN oder Cloudflare WARP
 //   - No-Sleep/Game-Mode: SessionModes (systemd-inhibit bzw. hyprctl eval)
-//   - DND: laeuft hier kein Notification-Daemon (mako/dunst/hypridle: nein),
-//     ist der Kippschalter vorerst rein visuell
+//   - DND: unterdrueckt das Aufpoppen der Pille, die Shell sammelt weiter
+//     (Notifications.dnd aus Config.notifications.dnd)
 ColumnLayout {
     id: root
 
@@ -92,7 +92,7 @@ ColumnLayout {
         slotGap: root.gridSpacing
     }
     // Im Bearbeitungsmodus bekommt das Raster einen Rahmen mit Polster
-    property real framePad: root.edit.editing ? 10 : 0
+    property real framePad: 10
 
     Behavior on framePad {
         NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
@@ -374,8 +374,8 @@ ColumnLayout {
         readonly property color controlColor: tile.active ? Colors.alpha(tile.onAccent, 0.18) : Colors.alpha(Colors.fgSurface, 0.1)
         readonly property color controlHover: tile.active ? Colors.alpha(tile.onAccent, 0.3) : Colors.alpha(Colors.fgSurface, 0.18)
 
-        implicitHeight: 54
-        radius: height / 2
+        implicitHeight: 60
+        radius: Math.min(height / 2, 20)
         color: tile.active ? tile.accent : Colors.alpha(Colors.fgSurface, 0.08)
 
         Behavior on color {
@@ -1280,7 +1280,7 @@ ColumnLayout {
                             readonly property int shownSpan: root.shownSpan(tileRow.entries, slot.index)
 
                             Layout.preferredWidth: root.cellWidth(slot.shownSpan)
-                            Layout.preferredHeight: slot.item?.implicitHeight ?? 54
+                            Layout.preferredHeight: slot.item?.implicitHeight ?? 60
                             // Die gezogene Kachel bleibt blass zurueck, der Geist wandert
                             opacity: root.edit.dragId === slot.tileId ? 0.35 : 1
                             // Eine ganz aufgebrauchte Luecke nimmt keinen Platz mehr

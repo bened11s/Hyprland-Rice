@@ -30,8 +30,12 @@ Item {
     required property real cardRadius
 
     readonly property real collapsedSize: parent.height - verticalMargin
-    readonly property real peekWidth: 340
+    readonly property real peekWidth: 380
     readonly property real openWidth: 380
+    // Karte fuer die neueste Nachricht: waechst unter der Leiste auf, damit
+    // Titel und zwei Zeilen Text Platz haben (in der Leistenhoehe waere das
+    // eine gequetschte Zeile)
+    readonly property real peekHeight: 74
     readonly property real maxListHeight: 300
     // Hoehe der Liste im eingeklappten Zustand der Gruppen: je Gruppe eine
     // Zeile, bei mehreren Nachrichten zusaetzlich der Kopf. Bewusst aus dem
@@ -66,7 +70,7 @@ Item {
 
     y: root.verticalMargin / 2
     width: root.open ? root.openWidth : root.wide ? root.peekWidth : root.collapsedSize
-    height: root.open ? root.openHeight : root.collapsedSize
+    height: root.open ? root.openHeight : root.wide ? root.peekHeight : root.collapsedSize
 
         Morph on width {}
     Morph on height {}
@@ -156,7 +160,12 @@ Item {
 
             anchors {
                 right: parent.right
+                rightMargin: 4
                 top: parent.top
+                // In der breiten Karte mittig, in der Pille ohnehin ganz oben;
+                // beim Aufklappen der Liste wieder nach oben, damit die Liste
+                // darunter Platz hat
+                topMargin: root.open ? 0 : (root.height - root.collapsedSize) / 2
             }
             width: root.collapsedSize
             height: root.collapsedSize
@@ -188,7 +197,9 @@ Item {
                 height: 14
                 radius: height / 2
                 color: Colors.primary
-                opacity: Notifications.count > 0 ? 1 : 0
+                // In der breiten Karte stoert der Zaehler am Glocken-Rand –
+                // dort steht die Zahl ohnehin in der Liste
+                opacity: Notifications.count > 0 && !root.wide ? 1 : 0
                 visible: opacity > 0
 
                 Behavior on opacity {
@@ -221,14 +232,14 @@ Item {
 
             anchors {
                 left: parent.left
-                leftMargin: 12
+                leftMargin: 14
                 right: bell.left
                 rightMargin: 2
-                top: parent.top
+                verticalCenter: parent.verticalCenter
             }
-            height: root.collapsedSize
 
-            compact: true
+            compact: false
+            toast: true
             swipeable: true      // seitlich wegziehen geht auch hier
             entry: Notifications.latest
             opacity: root.wide && !root.open && Notifications.count > 0 ? 1 : 0
@@ -247,7 +258,7 @@ Item {
                 right: bell.left
                 top: parent.top
             }
-            height: root.collapsedSize
+            height: root.peekHeight
             verticalAlignment: Text.AlignVCenter
 
             text: Notifications.dnd ? I18n.tr("Nicht stören") : I18n.tr("Keine Benachrichtigungen")

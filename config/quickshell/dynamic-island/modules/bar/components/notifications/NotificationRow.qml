@@ -11,15 +11,17 @@ import qs.modules.services.config
 // Eine Benachrichtigung: Bild/Icon, Titel, Text, Alter, Schliessen-Knopf –
 // und darunter die Aktionsknoepfe, falls die App welche mitschickt.
 //
-// Dieselbe Zeile in zwei Groessen: `compact` ist die Fassung fuer die
-// aufgeklappte Pille (eine Zeile hoch, ohne Kreuz und ohne Knoepfe), sonst
-// die Fassung fuer die Liste.
+// Dieselbe Zeile in drei Groessen: `compact` ist die schmale Fassung ohne
+// Kreuz und Knoepfe, `toast` die Karte, die kurz in der Leiste aufpoppt
+// (grosszuegiger, zwei Zeilen Text, aber ebenfalls ohne Knoepfe), sonst die
+// volle Fassung fuer die aufgeklappte Liste.
 Item {
     id: row
 
     // { notif, time } aus dem Dienst; darf null sein (leere Liste)
     property var entry: null
     property bool compact: false
+    property bool toast: false
     // In einer Gruppe traegt der Kopf das App-Icon, die Zeilen brauchen keins
     property bool showIcon: true
     // Zeilen unter einem Gruppenkopf ruecken ein, damit sie dazugehoerig wirken
@@ -32,18 +34,23 @@ Item {
 
     readonly property var notif: row.entry?.notif ?? null
     readonly property bool critical: row.notif?.urgency === NotificationUrgency.Critical
-    readonly property real iconSize: row.compact ? 20 : 26
+    readonly property real iconSize: row.compact ? 22 : 26
 
     // "default" gehoert dem Klick auf die Zeile, der Rest wird zu Knoepfen
-    readonly property var buttons: row.compact ? [] : Notifications.actionButtons(row.entry)
+    readonly property var buttons: row.compact || row.toast
+                                  ? []
+                                  : Notifications.actionButtons(row.entry)
     readonly property var defaultAction: Notifications.defaultAction(row.entry)
 
-    readonly property real textHeight: row.compact ? 30 : 52
+    readonly property real textHeight: row.compact ? 30 : row.toast ? 50 : 52
     readonly property real buttonsHeight: 32
+    // Im Toast faellt das Bild-Icon weg (siehe toastBadge), in der Liste
+    // bleibt es. Gruppenzeilen setzen showIcon ohnehin auf false.
+    readonly property bool drawIcon: row.showIcon && !row.toast
 
     // Grosse Bildvorschau (Screenshots der Shell setzen den Hint
     // x-dynamic-island-preview, andere Apps behalten das kleine Icon)
-    readonly property bool hasPreview: !row.compact && (row.notif?.image ?? "") !== ""
+    readonly property bool hasPreview: !row.compact && !row.toast && (row.notif?.image ?? "") !== ""
                                        && (row.notif?.hints?.["x-dynamic-island-preview"] ?? false) === true
     readonly property real previewHeight: row.hasPreview ? preview.height + 8 : 0
 
@@ -152,6 +159,33 @@ Item {
         }
         height: row.textHeight
 
+        // Farbiger Kreis mit Material-Symbol (nur im Toast): Icon-Hints
+        // vieler Apps sind symbolische Theme-Icons, die Quickshell als leeres
+        // Bild liefert – ein leeres Feld faellt mehr auf als ein bewusst
+        // gesetztes Symbol.
+        Rectangle {
+            id: toastBadge
+
+            anchors {
+                left: parent.left
+                leftMargin: row.leftInset
+                verticalCenter: parent.verticalCenter
+            }
+            visible: row.toast
+            width: 34
+            height: 34
+            radius: 11
+            color: Colors.alpha(row.critical ? Colors.error : Colors.primary, 0.16)
+
+            Text {
+                anchors.centerIn: parent
+                text: row.critical ? "release_alert" : "campaign"
+                color: row.critical ? Colors.error : Colors.primary
+                font.family: "Material Symbols Outlined"
+                font.pixelSize: 18
+            }
+        }
+
         // Bild/Icon dreistufig: mitgeschicktes Bild, sonst App-Icon aus dem
         // Icon-Theme, sonst ein Material-Symbol.
         Item {
@@ -162,9 +196,9 @@ Item {
                 leftMargin: row.leftInset
                 verticalCenter: parent.verticalCenter
             }
-            width: row.showIcon ? row.iconSize : 0
+            width: row.drawIcon ? row.iconSize : 0
             height: row.iconSize
-            visible: row.showIcon
+            visible: row.drawIcon
 
             Image {
                 id: icon
@@ -201,20 +235,19 @@ Item {
 
         Column {
             anchors {
-                left: iconBox.right
-                leftMargin: row.showIcon ? 10 : 0
+                left: row.toast ? toastBadge.right : iconBox.right
+                leftMargin: row.toast ? 12 : row.drawIcon ? 10 : 0
                 right: meta.left
                 rightMargin: 8
                 verticalCenter: parent.verticalCenter
-            }
-            spacing: row.compact ? 0 : 2
+            }            spacing: row.compact ? 0 : 2
 
             Text {
                 font.family: Config.font
                 width: parent.width
                 text: row.notif?.summary ?? ""
                 color: row.critical ? Colors.error : Colors.fgBackground
-                font.pixelSize: row.compact ? 11 : 12
+                font.pixelSize: row.compact ? 11 : row.toast ? 13 : 12
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -239,7 +272,8 @@ Item {
 
             anchors {
                 right: parent.right
-                verticalCenter: parent.verticalCenter
+                top: parent.top
+                topMargin: 3
             }
             spacing: 4
 
@@ -258,7 +292,7 @@ Item {
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !row.compact
+                visible: !row.compact && !row.toast
 
                 width: 22
                 height: 22

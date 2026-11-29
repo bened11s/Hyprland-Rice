@@ -68,6 +68,16 @@ Singleton {
             title: "Workspaces je Monitor",
             min: 1, max: 10, step: 1, requires: "bar.workspaces"
         },
+        // Stil des Workspace-Selektors. "punkte" ist der gewohnte Punkt,
+        // "zahlen" die Ziffernpille der Leiste (appearance.layout "leiste").
+        "bar.workspaceStyle": {
+            title: "Workspace-Stil",
+            group: "Workspaces",
+            options: ["punkte", "zahlen"],
+            labels: { "punkte": "Punkte" },
+            requires: "bar.workspaces"
+        },
+        "bar.clock": { title: "Uhr und Datum", group: "Module", desc: "Mittlere Pille im Leisten-Layout" },
         "bar.stats": { title: "System-Pille", group: "Module" },
         "bar.tray": { title: "Systemtray", group: "Module" },
         "bar.settings": { title: "Settings-Karte", group: "Module" },
@@ -81,14 +91,16 @@ Singleton {
             title: "Akku von", group: "Anzeige", page: "battery", source: "batteries", requires: "bar.battery",
             desc: "Automatisch = Systemakku, sonst der schwächste Geräte-Akku"
         },
-        // Welche Elemente die Leiste zeigt. "insel": alle Pillen. "notch": nur
-        // die Notch, angedockt an der Oberkante (Bar.qml und Notch.qml lesen das).
+        // Welche Elemente die Leiste zeigt. "insel": alle Pillen um die Notch.
+        // "notch": nur die Notch, angedockt an der Oberkante. "leiste":
+        // durchgehende Leiste ohne Notch – Workspaces links, Uhr in der Mitte,
+        // Steuerung rechts (Bar.qml und Notch.qml lesen das).
         // Steht auf der Seite der Notch (page), gespeichert unter appearance.
         "appearance.layout": {
             page: "notch",
             title: "Layout",
-            desc: "Insel: alle Pillen. Notch: nur die angedockte Notch oben in der Mitte",
-            options: ["insel", "notch"]
+            desc: "Insel: alle Pillen. Notch: nur die angedockte Notch. Leiste: durchgehend wie ein klassisches Panel",
+            options: ["insel", "notch", "leiste"]
         },
         // Was die Notch zeigt (nur Notch-Layout). Titel ohne "in der Notch":
         // die Seite heisst schon so
@@ -138,7 +150,7 @@ Singleton {
         // Geraets). Geraetespezifisch, weil shell.json pro Rechner gilt.
         "notch.freeSince": {
             title: "Startdatum",
-            desc: "Leer = Installationsdatum dieses Geraets",
+            desc: "TT.MM.JJJJ · leer = Installationsdatum dieses Geräts",
             group: "Zähler",
             page: "notch-system",
             editor: "freesince",
@@ -347,7 +359,7 @@ Singleton {
         "wallpaper.transition": {
             group: "Wechsel",
             title: "Übergang",
-            options: ["blende", "wischen", "schieben", "kreis", "zoom", "aus", "zufall"]
+            options: ["blende", "wischen", "schieben", "kreis", "zoom", "karte", "aus", "zufall"]
         },
         "wallpaper.duration": {
             group: "Wechsel",
@@ -686,6 +698,9 @@ Singleton {
             property JsonObject bar: JsonObject {
                 property bool workspaces: true
                 property int workspaceCount: 5
+                // "punkte" | "zahlen" – Zahlen sind der Vorgabestil der Leiste
+                property string workspaceStyle: "zahlen"
+                property bool clock: true
                 property bool tray: true
                 property bool settings: true
                 property bool media: true

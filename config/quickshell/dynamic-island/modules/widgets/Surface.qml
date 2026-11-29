@@ -45,6 +45,14 @@ Item {
     property bool shadow: Appearance.shadow && !surface.nested
     // Deckkraft des Schattens (0..1), damit er weich kommen und gehen kann
     property real shadowStrength: 1
+    // Feinschliff je Flaeche – Vorgabe ist die globale Einstellung aus
+    // Appearance. Grosse Karten (Notch im Leisten-Layout, Launcher) brauchen
+    // einen engeren Schatten: mit der globalen Blurbreite steht darunter ein
+    // breiter dunkler Balken, weil die Leisten-Maske die ganze Fensterhoehe
+    // freigibt.
+    property real shadowBlur: Appearance.shadowBlur
+    property real shadowOffset: Appearance.shadowOffset
+    property real shadowOpacity: Appearance.shadowOpacity
     // Angedockt an der Bildschirmkante: oben eckig, nur unten gerundet
     // (Notch-Layout). Der Schatten folgt der Form.
     property bool docked: false
@@ -91,10 +99,10 @@ Item {
 
         shadowEnabled: true
         shadowColor: Appearance.shadowColor
-        shadowBlur: Appearance.shadowBlur
+        shadowBlur: surface.shadowBlur
         blurMax: 32
-        shadowOpacity: Appearance.shadowOpacity
-        shadowVerticalOffset: Appearance.shadowOffset
+        shadowOpacity: surface.shadowOpacity
+        shadowVerticalOffset: surface.shadowOffset
         // Der Effekt darf ueber die Form hinauswachsen – genau das ist der
         // Schatten. Die schwarze Form selbst liegt exakt unter der Karte.
         autoPaddingEnabled: true

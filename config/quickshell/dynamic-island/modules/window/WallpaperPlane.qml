@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 
+import qs
+
 // Eine Bildebene der WallpaperStage. Es gibt immer zwei davon: die vordere
 // zeigt das aktuelle Bild bzw. blendet beim Wechsel das neue ein, die hintere
 // haelt waehrenddessen das alte (oder laedt unsichtbar das naechste).
@@ -43,6 +45,21 @@ Item {
     readonly property bool animBack: !plane.isFront && plane.transitioning
     readonly property real p: plane.animFront ? plane.progress : 1
 
+    // karte: das neue Bild liegt als 16:9-Karte in der Mitte, waechst aufs
+    // Vollbild und legt dabei die Rundung ab. Das alte bleibt geblurrt und
+    // abgedunkelt dahinter stehen.
+    readonly property bool carding: plane.animFront && plane.kind === "karte"
+    readonly property bool frosted: plane.animBack && plane.kind === "karte"
+
+    // Startgroesse der Karte: 46 % der Breite, 16:9
+    readonly property real cardW0: plane.width * 0.46
+    readonly property real cardH0: plane.cardW0 * 9 / 16
+    readonly property real cardW: plane.carding ? plane.cardW0 + (plane.width - plane.cardW0) * plane.p
+                                               : plane.width
+    readonly property real cardH: plane.carding ? plane.cardH0 + (plane.height - plane.cardH0) * plane.p
+                                               : plane.height
+    readonly property real cardRadius: plane.carding ? 26 * (1 - plane.p) : 0
+
     width: parent?.width ?? 0
     height: parent?.height ?? 0
     z: plane.isFront ? 1 : 0
@@ -72,12 +89,25 @@ Item {
         width: plane.wiping ? plane.width * plane.p : plane.width
         height: plane.height
         clip: plane.wiping
+        // karte: die Karte steht anfangs leicht im Raum gedreht und kommt
+        // beim Aufziehen in die Frontale
+        transform: Rotation {
+            axis.x: 0
+            axis.y: 1
+            axis.z: 0
+            angle: plane.carding ? -16 * (1 - plane.p) : 0
+            origin.x: plane.width / 2
+            origin.y: plane.height / 2
+        }
 
         Image {
             id: img
 
-            width: plane.width
-            height: plane.height
+            // karte: als 16:9-Karte in der Mitte, sonst bildschirmfuellend
+            x: (plane.width - width) / 2
+            y: (plane.height - height) / 2
+            width: plane.cardW
+            height: plane.cardH
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             // Nur in Bildschirmgroesse decodieren (statt z. B. 6K voll) und
@@ -87,7 +117,9 @@ Item {
             sourceSize: plane.small ? Qt.size(0, 0) : plane.decodeSize
             smooth: true
             cache: true
-            visible: !plane.masked
+            // karte/frosted zeichnen das Bild ueber einen Effekt (Maske bzw.
+            // Unschaerfe) – dann darf es selbst nicht auch noch stehen
+            visible: !plane.masked && !plane.carding && !plane.frosted
 
             onStatusChanged: {
                 if (status === Image.Error && plane.path !== "" && !plane.failed) {
@@ -139,6 +171,68 @@ Item {
             maskSource: circle
             maskThresholdMin: 0.5
             maskSpreadAtMin: 1
+        }
+
+        // karte: runde Ecken gehen nur ueber eine Maske – `clip` schneidet
+        // rechteckig. Der Radius laeuft mit, bis die Karte randlos ist.
+        Item {
+            id: card
+
+            anchors.fill: img
+            layer.enabled: true
+            visible: false
+
+            Rectangle {
+                anchors.fill: parent
+                radius: plane.cardRadius
+                color: "black"
+            }
+        }
+
+        MultiEffect {
+            anchors.fill: img
+            visible: plane.carding
+
+            source: img
+            maskEnabled: true
+            maskSource: card
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
+        }
+
+        // karte: das alte Bild bleibt unscharf hinter der Karte stehen. blurMax
+        // bewusst niedrig – eine Vollbildunschaerfe je Frame ist auf schwacher
+        // GPU teuer, und groesser wirkt sie ohnehin nur matschiger
+        MultiEffect {
+            anchors.fill: img
+            visible: plane.frosted
+
+            source: img
+            blurEnabled: true
+            blur: 1
+            blurMax: 64
+        }
+
+        // karte: Scrim darueber – der Schirm dunkelt ab, waehrend die Karte
+        // aufzieht
+        Rectangle {
+            anchors.fill: parent
+            visible: plane.frosted
+            color: Colors.background
+            opacity: 0.35 + 0.25 * plane.progress
+        }
+
+        // karte: Akzentlinie unter der Karte, wie unter der Auswahl im
+        // Karussell. Sie verschwindet, sobald die Karte alles bedeckt.
+        Rectangle {
+            visible: plane.carding
+            width: plane.cardW * 0.22
+            height: 3
+            radius: 1.5
+            x: (plane.width - width) / 2
+            y: img.y + img.height + 16
+            color: Colors.primary
+            opacity: 1 - plane.p
         }
     }
 

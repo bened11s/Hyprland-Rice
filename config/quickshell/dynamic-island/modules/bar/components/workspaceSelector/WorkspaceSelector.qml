@@ -24,9 +24,12 @@ Item {
     required property real borderWidth   // von außen überschreibbar (Bar.qml macht das)
     required property color borderColor
     required property real cardRadius
+    // "punkte" | "zahlen" (Config.bar.workspaceStyle). Zahlen brauchen etwas
+    // mehr Luft nach links/rechts als die Punktreihe.
+    property string style: "punkte"
     // Luft zwischen Punktreihe und Kartenrand (je Seite). Die Punkte bringen
     // selbst schon 6px Trefferrand mit, deshalb hier 14 statt 20.
-    property real padding: 14
+    property real padding: root.style === "zahlen" ? 8 : 14
 
     // Größe einer Monitor-Gruppe. `wsMonitorOffset` in der Hypr-Config vergibt
     // je 10 am Stück (erster Monitor ab 1, zweiter ab 11; hypr/monitors.lua).
@@ -166,6 +169,7 @@ Item {
                         activeWsId: root.activeWsId
                         occupied: root.occupied
                         groupOffset: root.groupOffset
+                        style: root.style
                     }
                 }
             }

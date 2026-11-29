@@ -42,6 +42,9 @@ Surface {
     property bool showBrightness: false
     // Hovern zieht die Pille seitlich auf und zeigt die Statuszeile
     property bool peek: false
+    // Am rechten Bildschirmrand verankert (Leisten-Layout): die Karte waechst
+    // nach LINKS auf, deshalb haengt die Statuszeile rechts statt links.
+    property bool alignRight: false
 
     // Zweite Ansicht der Karte: die WLAN-Liste. Zu macht sie der Zurueck-Pfeil
     // oder – wie bei den Kacheln – die Maus, die weggeht. Nur waehrend ein
@@ -101,14 +104,20 @@ Surface {
     // Kachelreihen + Raender (kein Kreis-Vorlauf mehr, die Tiles stehen oben).
     readonly property real collapsedSize: parent.height - verticalMargin
     readonly property real expandedWidth: 520
-    readonly property real expandedHeight: 10 + (wifiOpen ? wifiLoader.implicitHeight
-                                               : bluetoothOpen ? bluetoothLoader.implicitHeight
-                                               : audioOpen ? audioLoader.implicitHeight
-                                               : tiles.implicitHeight) + 10
+    // Die Kacheln bringen ihren Rand selbst mit (SettingsTiles.framePad), die
+    // Unterseiten (WLAN/BT/Audio) haengen 10 px unter der Kante.
+    readonly property real expandedHeight: wifiOpen ? 10 + wifiLoader.implicitHeight + 10
+                                               : bluetoothOpen ? 10 + bluetoothLoader.implicitHeight + 10
+                                               : audioOpen ? 10 + audioLoader.implicitHeight + 10
+                                               : tiles.implicitHeight
 
-    // Groesster Fall der WLAN-Ansicht – so viel muss sich das Bar-Fenster nach
-    // unten reservieren (siehe Bar.qml), sonst schneidet es die Liste ab.
-    readonly property real maxHeight: 10 + 36 + 6 + 268 + 26 + 10
+    // Wie viel sich das Bar-Fenster nach unten reservieren muss (siehe
+    // Bar.qml): der groesste gerade sichtbare Fall. Frueher stand hier ein
+    // fester Wert (356) – sobald die Kacheln hoeher wurden, schnitt die
+    // Fenster-Maske die letzte Reihe ab.
+    readonly property real maxHeight: Math.max(settings.expandedHeight,
+                                               10 + Math.max(tiles.implicitHeight, wifiLoader.implicitHeight,
+                                                             bluetoothLoader.implicitHeight, audioLoader.implicitHeight) + 10)
     readonly property real maxDrop: Math.max(0, verticalMargin / 2 + maxHeight - parent.height)
 
     // Das No-Sleep-Dropdown haengt aus der Karte heraus; Bar.qml haengt es
@@ -162,12 +171,16 @@ Surface {
     }
 
     // Eingeklappt greift die halbe Breite (Kreis), aufgeklappt cardRadius
-    maxRadius: cardRadius
+    // (etwas runder als die Pillen – die Karte liest so als eigene Flaeche)
+    maxRadius: cardRadius + 4
     clipContent: false   // muss offen sein: das Dropdown haengt unten raus
     // Eingebettet: keine eigene Karte, die Notch ist die Flaeche
     baseColor: settings.embedded ? "transparent" : Colors.alpha(Colors.background, Appearance.surfaceAlpha)
     lift: settings.embedded ? 0 : Appearance.lift
-    shadow: !settings.embedded && Appearance.shadow && !settings.nested
+    // Am rechten Rand (Leisten-Layout) gibt die Maske die ganze Fensterhoehe
+    // frei – der Schatten des grossen Kastens staende dann als schwarzer
+    // Balken darunter (siehe Notch.qml). Dort bleibt die Karte flach.
+    shadow: !settings.embedded && Appearance.shadow && !settings.nested && !settings.alignRight
 
     Morph on width {}
     Morph on height {}
@@ -218,7 +231,8 @@ Surface {
         id: status
 
         anchors {
-            left: parent.left
+            left: settings.alignRight ? undefined : parent.left
+            right: settings.alignRight ? parent.right : undefined
             top: parent.top
         }
         height: settings.collapsedSize
@@ -533,11 +547,15 @@ Surface {
         onTriggered: {
             if (settings.embedded || settings.typingPassword || settings.typingPin || BluetoothService.pairingActive)
                 return;
-            // Der Zeiger steht noch auf der Karte (z. B. direkt nach einem
-            // Klick, der den Hover mitgenommen hat) -> nicht zuklappen
-            if (settings.pointerOnCard)
+            // Steht der Zeiger noch auf der Karte, wird nicht zugeklappt.
+            // Frueher entschied das die letzte gemerkte Zeigerposition –
+            // verlaesst man die Karte ueber eine Kante, liegt die genau auf
+            // dem Rand und galt weiter als "auf der Karte": die Karte blieb
+            // dann offen und liess sich nicht wegklicken. Der Hover selbst
+            // weiss es besser.
+            if (settings.containsMouse)
                 return;
-            settings.expanded = false
+            settings.expanded = false;
         }
     }
 

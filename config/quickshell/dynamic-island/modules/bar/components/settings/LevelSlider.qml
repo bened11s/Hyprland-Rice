@@ -37,8 +37,8 @@ Rectangle {
     readonly property real detailsReserve: root.detailsAvailable ? 40 : 0
     readonly property real iconReserve: root.iconClickable ? 50 : 0
 
-    implicitHeight: 54
-    radius: height / 2
+    implicitHeight: 60
+    radius: Math.min(height / 2, 20)
     color: Colors.alpha(Colors.fgSurface, 0.08)
     clip: true
 

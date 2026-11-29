@@ -80,6 +80,11 @@ Item {
         // Beim Start der Shell gibt es noch kein altes Bild – einfach einblenden
         const first = stage.front.path === "";
         stage.kind = first ? "blende" : Wallpapers.transitionFor(incoming.path);
+        // "karte" ist der Uebergang fuers Setzen, nicht fuers Blaettern: beim
+        // Vorschauen liegt nur ein Thumb vor, als Karte auf Bildschirmgroesse
+        // waere das unscharf – da bleibt es beim Kreuzblenden
+        if (stage.kind === "karte" && Wallpapers.showPreview)
+            stage.kind = "blende";
         stage.front = incoming;
 
         const full = Math.max(0, Config.wallpaper.duration);
@@ -96,8 +101,10 @@ Item {
 
         stage.progress = 0;
         anim.duration = duration;
-        anim.easing.type = stage.kind === "blende" || stage.kind === "zoom" ? Easing.OutCubic
-                                                                           : Easing.InOutCubic;
+        // karte: die Karte schiesst erst raus und kommt dann ruhig an
+        anim.easing.type = stage.kind === "karte" ? Easing.OutCubic
+                          : stage.kind === "blende" || stage.kind === "zoom" ? Easing.OutCubic
+                                                                             : Easing.InOutCubic;
         anim.restart();
     }
 

@@ -9,42 +9,78 @@ import qs.modules.services.system
 // Startdatum des Zaehlers "Microslopfrei seit" (meta.editor "freesince").
 //
 // Geraetespezifisch: das Feld gilt nur fuer diesen Rechner (shell.json).
-// Format JJJJ-MM-TT, leer heisst "nimm das Installationsdatum dieses
-// Geraets" (SystemStats). Rechts daneben steht die Tageszahl, damit man
-// sofort sieht, ob das Datum passt – bei leerem Feld ist das die
-// automatische Zahl.
+// Angezeigt wird TT.MM.JJJJ (so tippt man das hier), gespeichert ISO
+// JJJJ-MM-TT; beides wird als Eingabe akzeptiert. Leer heisst "nimm das
+// Installationsdatum dieses Geraets" (SystemStats). Rechts daneben steht die
+// Tageszahl, damit man sofort sieht, ob das Datum passt – bei leerem Feld ist
+// das die automatische Zahl.
 Item {
     id: editor
 
     readonly property string typed: input.text.trim()
     // Kann beim ersten Laden noch fehlen -> wie "leer" behandeln
     readonly property string saved: Config.notch.freeSince ?? ""
+    // Tippfehler nicht stillschweigend verwerfen, sondern roetlich melden
+    property bool invalid: false
+
+    // ISO -> Anzeige
+    function shown(iso: string): string {
+        const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? m[3] + "." + m[2] + "." + m[1] : iso;
+    }
+
+    // Eingabe -> ISO, "" = kein gueltiges Datum. Nimmt 2026-05-14 und
+    // 14.05.2026 (auch 14.5.26, Schraegstriche erlaubt) und prueft den
+    // Kalender (31.02. faellt durch).
+    function toIso(s: string): string {
+        let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        let y, mo, d;
+        if (m) {
+            y = +m[1]; mo = +m[2]; d = +m[3];
+        } else if ((m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})$/))) {
+            d = +m[1]; mo = +m[2]; y = +m[3];
+            if (y < 100)
+                y += 2000;
+        } else {
+            return "";
+        }
+        const dt = new Date(y, mo - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d)
+            return "";
+        const pad = n => (n < 10 ? "0" : "") + n;
+        return y + "-" + pad(mo) + "-" + pad(d);
+    }
+
+    readonly property string validIso: editor.toIso(editor.typed)
 
     // Startdatum nie mit der Uhrzeit von heute verwechseln: daysSince rechnet
     // ab Mitternacht des Tages, deshalb kommen ganze Tage heraus
     readonly property int previewDays: editor.typed === "" ? SystemStats.freeDays
-                                                           : SystemStats.daysSince(editor.typed)
+                                                           : SystemStats.daysSince(editor.validIso)
 
     implicitHeight: 32
 
-    // Nur ein echtes Datum uebernehmen, sonst zurueck auf den gespeicherten Wert
+    // Gueltiges Datum uebernehmen; bei Unsinn stehen lassen und markieren
     function commit(): void {
-        const v = editor.typed;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + "T00:00:00").getTime())) {
-            if (v !== editor.saved)
-                Plugins.set("notch", "freeSince", v);
-        } else {
-            input.text = editor.saved;
+        const iso = editor.toIso(editor.typed);
+        if (iso === "") {
+            editor.invalid = editor.typed !== "";
+            return;
         }
+        editor.invalid = false;
+        if (iso !== editor.saved)
+            Plugins.set("notch", "freeSince", iso);
+        input.text = editor.shown(iso);
     }
 
     function resetAuto(): void {
+        editor.invalid = false;
         if (editor.saved !== "")
             Plugins.set("notch", "freeSince", "");
         input.text = "";
     }
 
-    Component.onCompleted: input.text = editor.saved
+    Component.onCompleted: input.text = editor.shown(editor.saved)
 
     // Von aussen geaendert (Automatisch, anderes Geraet, Datei von Hand):
     // nur nachziehen, wenn gerade niemand tippt
@@ -52,8 +88,8 @@ Item {
         target: Config.notch
 
         function onFreeSinceChanged(): void {
-            if (!input.activeFocus && input.text !== editor.saved)
-                input.text = editor.saved;
+            if (!input.activeFocus && input.text !== editor.shown(editor.saved))
+                input.text = editor.shown(editor.saved);
         }
     }
 
@@ -69,7 +105,9 @@ Item {
             radius: 8
             color: Colors.alpha(Colors.fgSurface, 0.06)
             border.width: 1
-            border.color: input.activeFocus ? Colors.alpha(Colors.primary, 0.5) : "transparent"
+            border.color: editor.invalid ? Colors.alpha(Colors.error, 0.85)
+                                         : input.activeFocus ? Colors.alpha(Colors.primary, 0.5)
+                                                             : "transparent"
 
             Behavior on border.color {
                 ColorAnimation { duration: Appearance.fadeDuration }
@@ -91,16 +129,19 @@ Item {
                 clip: true
                 onAccepted: editor.commit()
                 onActiveFocusChanged: if (!activeFocus) editor.commit()
+                // Beim Weitertippen die rote Markierung wieder wegnehmen
+                onTextChanged: editor.invalid = false
                 Keys.onEscapePressed: event => {
-                    input.text = editor.saved;
+                    input.text = editor.shown(editor.saved);
+                    editor.invalid = false;
                     input.focus = false;
-                    event.accepted = true;
+                    event.accepted = true
                 }
 
                 Text {
                     anchors.fill: parent
                     visible: input.text === ""
-                    text: I18n.tr("JJJJ-MM-TT")
+                    text: I18n.tr("TT.MM.JJJJ")
                     color: Colors.alpha(Colors.fgSurfaceVariant, 0.6)
                     font: input.font
                     verticalAlignment: Text.AlignVCenter
@@ -110,9 +151,10 @@ Item {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: editor.previewDays >= 0 ? I18n.tr("%1 Tage").arg(editor.previewDays)
+            text: editor.invalid ? I18n.tr("kein gültiges Datum")
+                : editor.previewDays >= 0 ? I18n.tr("%1 Tage").arg(editor.previewDays)
                                           : I18n.tr("kein Datum")
-            color: Colors.fgSurfaceVariant
+            color: editor.invalid ? Colors.error : Colors.fgSurfaceVariant
             font.family: Config.font
             font.pixelSize: 11
         }

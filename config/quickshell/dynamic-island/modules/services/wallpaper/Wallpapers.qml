@@ -75,7 +75,7 @@ Singleton {
     // Welche Animation der Hintergrund beim Wechsel spielt (Config
     // wallpaper.transition). "zufall" wuerfelt – aber je Bild fest, damit
     // beide Monitore dieselbe zeigen, ohne sich abzusprechen.
-    readonly property var transitions: ["blende", "wischen", "schieben", "kreis", "zoom"]
+    readonly property var transitions: ["blende", "wischen", "schieben", "kreis", "zoom", "karte"]
 
     function transitionFor(path: string): string {
         const chosen = Config.wallpaper.transition;

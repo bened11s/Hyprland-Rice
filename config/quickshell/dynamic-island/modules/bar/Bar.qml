@@ -11,6 +11,7 @@ import "components/settings"
 import "components/statusBar"
 import "components/workspaceSelector"
 import "components/mediaPlayer"
+import "components/leiste"
 import qs.modules.launcher
 import qs.modules.services.config
 import qs.modules.services.hypr
@@ -74,7 +75,7 @@ Variants {
         // Backdrop-Fenster wiederum wurde von Hyprland zwar gemappt, aber
         // weder gezeichnet noch mit Eingaben beliefert – deshalb hier, im
         // Fenster, das beides nachweislich bekommt.
-        readonly property bool catching: notch.launcherOpen
+        readonly property bool catching: notch.launcherOpen || bar.settingsOpen
 
         // Notch-Layout (Config.appearance.layout, umschaltbar im Menue): nur
         // die Notch ist zu sehen. Die Pillen der Leiste sind dann ganz aus –
@@ -82,8 +83,19 @@ Variants {
         // Benachrichtigungen, System), aufrufbar per Kuerzel, Launcher-Befehl
         // oder Blaettern.
         readonly property bool notchMode: Config.appearance.layout === "notch"
+        // Leisten-Layout: durchgehende Leiste ohne Notch. Workspaces links,
+        // Uhr in der Mitte, Steuerung rechts – die Notch erscheint nur noch,
+        // wenn der Launcher oder ein Untermenue sie braucht.
+        readonly property bool leisteMode: Config.appearance.layout === "leiste"
         // Settings-Pille (nur im Insel-Layout gebaut, sonst null)
         readonly property Item pillSettings: pills.item?.settings ?? null
+        // Die aufgeklappte Steuerungs-Karte faengt Klicks daneben mit ab –
+        // sonst liesse sie sich nicht wieder schliessen (im Leisten-Layout
+        // deckt sie die eigene Pille zu, es gibt also keinen Knopf mehr).
+        readonly property bool settingsOpen: (bar.pillSettings?.expanded ?? false)
+            || (bar.pillSettings?.wifiOpen ?? false)
+            || (bar.pillSettings?.bluetoothOpen ?? false)
+            || (bar.pillSettings?.audioOpen ?? false)
 
         // Geteilte Dienste: jede Leiste (je Monitor eine) meldet ihren Wunsch
         // per DemandRequest an, der Dienst laeuft, solange irgendeine will.
@@ -104,7 +116,7 @@ Variants {
         // Systemwerte: System-Pille offen, Uebersicht oder System-Untermenue
         DemandRequest {
             demand: SystemStats.demand
-            active: (pills.item?.stats.open ?? false) || notch.wantsStats
+            active: (pills.item?.stats.open ?? false) || notch.wantsStats || bar.leisteMode
         }
 
         // Abgelaufene Zeit pollen: Medien-Pille sichtbar oder Medien-Untermenue
@@ -154,7 +166,11 @@ Variants {
             Region {
                 width: bar.width
                 // Beim Fangen gilt das ganze Fenster als Eingabeflaeche
-                height: bar.catching ? bar.height : bar.barHeight
+                // Leisten-Layout: die Notch ist nur sichtbar, wenn Launcher
+                // oder Datums-Karte offen sind – dann muss die Maske das
+                // ganze Fenster freigeben, sonst bleibt die Karte
+                // ungezeichnet (die Regionen unterhalb greifen fuer sie nicht).
+                height: bar.catching || (bar.leisteMode && notch.open) ? bar.height : bar.barHeight
             }
             Region {
                 item: notch
@@ -190,7 +206,12 @@ Variants {
             anchors.fill: parent
             enabled: bar.catching
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onPressed: LauncherState.close()
+            onPressed: {
+                // Klick daneben schliesst die Steuerungs-Karte
+                if (bar.pillSettings)
+                    bar.pillSettings.expanded = false;
+                LauncherState.close();
+            }
         }
 
         Item {
@@ -229,6 +250,7 @@ Variants {
                     WorkspaceSelector {
                         id: workspaces
                         visible: Config.bar.workspaces
+                        style: bar.leisteMode ? Config.bar.workspaceStyle : "punkte"
                         anchors.leftMargin: HyprGaps.left
                         verticalMargin: bar.verticalMargin
                         borderWidth: bar.borderWidth
@@ -242,7 +264,9 @@ Variants {
                        nicht in der Komponente. */
                     StatsPill {
                         id: stats
-                        visible: Config.bar.stats
+                        // Im Leisten-Layout zeigt BarStats dieselben Werte
+                        // plakativ nebeneinander; die Kreis-Pille bleibt aus.
+                        visible: Config.bar.stats && !bar.leisteMode
                         // Ohne Workspace-Punkte rueckt sie an den linken Rand
                         anchors {
                             left: Config.bar.workspaces ? workspaces.right : parent.left
@@ -254,15 +278,48 @@ Variants {
                         cardRadius: bar.cardRadius
                     }
 
+                    /* Systemwerte im Leisten-Layout (CPU, Platte, RAM) */
+                    BarStats {
+                        id: barStats
+                        // Gehoert zum Leisten-Layout dazu (wie die Uhr) – die
+                        // Messung laeuft nur, solange die Leiste sichtbar ist.
+                        visible: bar.leisteMode
+                        anchors {
+                            left: Config.bar.workspaces ? workspaces.right : parent.left
+                            leftMargin: Config.bar.workspaces ? 10 : HyprGaps.left
+                        }
+                        verticalMargin: bar.verticalMargin
+                        borderWidth: bar.borderWidth
+                        borderColor: bar.borderColor
+                        cardRadius: bar.cardRadius
+                        // Die volle Auswertung steht auf der System-Seite
+                        onClicked: LauncherState.showMode(bar.modelData, "system")
+                    }
 
-                    /* Mittlere Notch */
+                    /* Uhr und Datum in der Mitte (Leisten-Layout) */
+                    BarClock {
+                        id: barClock
+                        visible: bar.leisteMode && Config.bar.clock
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        verticalMargin: bar.verticalMargin
+                        borderWidth: bar.borderWidth
+                        borderColor: bar.borderColor
+                        cardRadius: bar.cardRadius
+                        // Klick holt die Datums-Karte der Notch hervor
+                        onClicked: notch.expanded = true
+                    }
+
+
+                    /* Systemtray – im Insel-Layout links der Notch, im
+                       Leisten-Layout rechts der mittleren Uhr */
                     StatusBar {
                         id: statusBar
                         visible: Config.bar.tray
-                        // Links der Notch
                         anchors {
-                            right: parent.horizontalCenter
-                            rightMargin: notch.width / 2 + 15
+                            right: bar.leisteMode ? undefined : parent.horizontalCenter
+                            rightMargin: bar.leisteMode ? 0 : notch.width / 2 + 15
+                            left: bar.leisteMode ? (Config.bar.clock ? barClock.right : parent.horizontalCenter) : undefined
+                            leftMargin: bar.leisteMode && Config.bar.clock ? 10 : 0
                         }
                         verticalMargin: bar.verticalMargin
                         borderWidth: bar.borderWidth
@@ -271,10 +328,15 @@ Variants {
                     Settings {
                         id: settings
                         visible: Config.bar.settings
-                        // Rechts der Notch
+                        // Im Leisten-Layout sitzt die Pille am rechten Rand und
+                        // waechst nach LINKS auf (alignRight), damit die Karte
+                        // nicht aus dem Bildschirm laeuft.
+                        alignRight: bar.leisteMode
                         anchors {
-                            left: parent.horizontalCenter
-                            leftMargin: notch.width / 2 + 15
+                            left: bar.leisteMode ? undefined : parent.horizontalCenter
+                            leftMargin: bar.leisteMode ? 0 : notch.width / 2 + 15
+                            right: bar.leisteMode ? parent.right : undefined
+                            rightMargin: bar.leisteMode ? HyprGaps.right : 0
                         }
                         verticalMargin: bar.verticalMargin
                         borderWidth: bar.borderWidth
@@ -284,7 +346,11 @@ Variants {
                     MediaPlayer {
                         id: media
                         visible: Config.bar.media
-                        anchors.rightMargin: HyprGaps.right
+                        // Im Leisten-Layout links von der Steuerung, sonst
+                        // wie bisher am rechten Rand
+                        anchors.right: bar.leisteMode && Config.bar.settings ? settings.left : parent.right
+                        anchors.rightMargin: bar.leisteMode && Config.bar.settings
+                                              ? 10 : HyprGaps.right
                         verticalMargin: bar.verticalMargin    // Gesamt-Rand oben+unten; durchs Zentrieren je 10
                         borderWidth: bar.borderWidth   // `this` gibt es in QML-Bindings nicht
                         borderColor: bar.borderColor   // Quelle: eine Ebene weiter oben definiert
@@ -299,10 +365,14 @@ Variants {
                     NotificationPill {
                         id: notifications
                         visible: Config.bar.notifications
-                        // Ohne Medien-Karte rueckt sie an den rechten Rand
+                        // Ohne Medien-Karte rueckt sie vor die Settings-Karte
+                        // (Leiste) bzw. an den rechten Rand (Insel)
+                        readonly property bool leftNeighbour: bar.leisteMode ? Config.bar.media || Config.bar.settings
+                                                                             : Config.bar.media
                         anchors {
-                            right: Config.bar.media ? media.left : parent.right
-                            rightMargin: Config.bar.media ? 10 : HyprGaps.right
+                            right: Config.bar.media ? media.left
+                                 : bar.leisteMode && Config.bar.settings ? settings.left : parent.right
+                            rightMargin: notifications.leftNeighbour ? 10 : HyprGaps.right
                         }
                         verticalMargin: bar.verticalMargin
                         borderWidth: bar.borderWidth
@@ -315,6 +385,10 @@ Variants {
 
             Notch {
                 id: notch
+                // Leisten-Layout: die Notch erscheint nur, wenn Launcher,
+                // Untermenue oder Datums-Karte sie brauchen – sonst traegt
+                // die Leiste selbst Uhr, Tray und Steuerung.
+                visible: !bar.leisteMode || notch.launcherOpen || notch.authOpen || notch.expanded
                 verticalMargin: bar.verticalMargin    // Gesamt-Rand oben+unten; durchs Zentrieren je 10
                 borderWidth: bar.borderWidth   // `this` gibt es in QML-Bindings nicht
                 borderColor: bar.borderColor   // Quelle: eine Ebene weiter oben definiert

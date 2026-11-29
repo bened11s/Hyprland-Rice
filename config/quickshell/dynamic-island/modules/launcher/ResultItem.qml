@@ -22,9 +22,9 @@ Rectangle {
     readonly property bool isCommand: modelData.kind !== "app"
     readonly property bool favoritable: modelData.kind === "app"
 
-    implicitHeight: 44
+    implicitHeight: 46
     clip: true
-    radius: 10
+    radius: 14
 
     // Beim Tippen bauen sich die Treffer gestaffelt auf
     opacity: 0
@@ -58,8 +58,8 @@ Rectangle {
         }
     }
 
-    color: selected ? Colors.alpha(Colors.primary, 0.14)
-         : mouse.containsMouse ? Colors.alpha(Colors.fgSurface, 0.06)
+    color: selected ? Colors.alpha(Colors.primary, 0.16)
+         : mouse.containsMouse ? Colors.alpha(Colors.fgSurface, 0.08)
          : "transparent"
 
     Behavior on color {

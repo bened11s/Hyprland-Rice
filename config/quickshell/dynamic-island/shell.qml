@@ -3,6 +3,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 import "modules/bar"
 import "modules/monitors"
@@ -41,6 +42,17 @@ ShellRoot {
     // Monitor-Profile: haelt den Dienst (und damit `ipc call monitorprofiles`)
     // auch bereit, bevor jemand Einstellungen > Monitore oeffnet
     readonly property string monitorProfileMatch: Monitors.matchingProfile
+
+    // IPC: qs -c dynamic-island ipc call shell reload
+    // Laedt die Shell im Prozess neu (gleiches Verhalten wie die Launcher-
+    // Aktion "Shell neu laden"). Die Hyprland-Bindung 4x Super nutzt das.
+    IpcHandler {
+        target: "shell"
+
+        function reload(): void {
+            Quickshell.reload(false)
+        }
+    }
 
     Wallpaper {}
     Bar {}

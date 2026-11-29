@@ -29,7 +29,7 @@ Item {
     readonly property real outerWidth: implicitWidth + inset * 2
     readonly property real outerHeight: implicitHeight + inset
     // Höhe, die die Karte im schlimmsten Fall braucht (für die Fenster-Reserve)
-    readonly property real maxOuterHeight: searchRow.height + 1 + maxListHeight + 12 + inset
+    readonly property real maxOuterHeight: searchRow.height + 6 + maxListHeight + 16 + inset
 
     // Eigene Listen-Modi: { wallpaper: quelle, ... }
     // Eine Quelle braucht `results(query)` -> [{ name, desc, icon }]
@@ -37,7 +37,7 @@ Item {
     property var modes: ({})
 
     readonly property string prefix: ">"
-    readonly property real maxListHeight: 340
+    readonly property real maxListHeight: 346 /* 7 Zeilen a 46 + 6 Abstaende a 4 */
     readonly property int maxResults: 40
 
     readonly property bool actionMode: search.text.startsWith(prefix)
@@ -65,7 +65,7 @@ Item {
     }
     y: panel.topOffset
     implicitWidth: 620
-    implicitHeight: searchRow.height + 1 + listWrapper.implicitHeight
+    implicitHeight: searchRow.height + 4 + listWrapper.implicitHeight
 
     // Per LazyPanel entsteht die Ansicht bereits aktiv – dann gibt es kein
     // Wechsel-Signal, die Startarbeit (Fokus, Suchfeld) wird nachgeholt
@@ -214,19 +214,37 @@ Item {
             left: parent.left
             right: parent.right
         }
-        height: 50
+        height: 56
+
+        // Suchfeld als eigene Pille – dieselbe Innenluft wie die Kacheln der
+        // Schnelleinstellungs-Karte, damit beide Karten zusammenpassen.
+        Rectangle {
+            anchors {
+                fill: parent
+                leftMargin: 10
+                rightMargin: 10
+                topMargin: 7
+                bottomMargin: 7
+            }
+            radius: height / 2
+            color: Colors.alpha(Colors.fgSurface, 0.07)
+
+            Behavior on color {
+                ColorAnimation { duration: 120 }
+            }
+        }
 
         Text {
             id: searchIcon
 
             anchors {
                 left: parent.left
-                leftMargin: 16
+                leftMargin: 24
                 verticalCenter: parent.verticalCenter
             }
             text: panel.modeSource ? "list" : panel.actionMode ? "terminal" : "search"
             font.family: "Material Symbols Outlined"
-            font.pixelSize: 19
+            font.pixelSize: 18
             color: panel.actionMode ? Colors.primary : Colors.fgSurfaceVariant
         }
 
@@ -290,7 +308,7 @@ Item {
 
             anchors {
                 right: parent.right
-                rightMargin: 10
+                rightMargin: 14
                 verticalCenter: parent.verticalCenter
             }
             checked: panel.favoritesOnly
@@ -308,24 +326,13 @@ Item {
         }
     }
 
-    Rectangle {
-        id: separator
-
-        anchors {
-            top: searchRow.bottom
-            left: parent.left
-            right: parent.right
-        }
-        height: 1
-        color: Colors.alpha(Colors.outline, 0.35)
-    }
-
     // ---- Trefferliste ----
     Item {
         id: listWrapper
 
         anchors {
-            top: separator.bottom
+            top: searchRow.bottom
+            topMargin: 2
             left: parent.left
             right: parent.right
         }
@@ -336,15 +343,15 @@ Item {
         // sich die Hoehe deshalb nach dem Hinweis.
         implicitHeight: panel.results.length === 0
             ? emptyHint.implicitHeight + 24
-            : Math.min(panel.maxListHeight, list.contentHeight + 12)
+            : Math.min(panel.maxListHeight, list.contentHeight + 8)
 
         ListView {
             id: list
 
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: 10
             clip: true
-            spacing: 2
+            spacing: 4
             model: panel.results
             boundsBehavior: Flickable.StopAtBounds
             // Ohne Highlight-Item trotzdem aus: sonst fuehrt die ListView ein

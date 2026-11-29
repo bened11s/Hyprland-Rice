@@ -396,10 +396,43 @@ bind("CTRL + ALT + V", hl.dsp.exec_cmd(cfg.audioSettings), desc("Audio-Einstellu
 group = "Shell"
 -- Super allein oeffnet das App-Menue der Shell (per Quickshell-IPC).
 -- Laeuft die Shell gerade nicht, faellt es auf cfg.launcher (fuzzel) zurueck.
+-- 6x Super kurz hintereinander laedt stattdessen die Shell neu. Das Menue
+-- oeffnet trotzdem sofort beim ersten Loslassen; der Timer setzt nur den
+-- Zaehler zurueck. Global, damit `hyprctl eval 'super_press()'` die Sequenz
+-- testen kann.
+local superPresses = 0
+local superGeneration = 0
+local superWindow = 400 -- ms zwischen zwei Taps
+
+function super_press()
+	superGeneration = superGeneration + 1
+	local generation = superGeneration
+	superPresses = superPresses + 1
+
+	if superPresses >= 6 then
+		superPresses = 0
+		hl.exec_cmd(
+			"qs -c dynamic-island ipc call shell reload 2>/dev/null || "
+				.. hyprProfile
+				.. " shell-restart"
+		)
+		return
+	end
+
+	hl.exec_cmd("qs -c dynamic-island ipc call launcher toggle || " .. cfg.launcher)
+
+	hl.timer(function()
+		if generation ~= superGeneration then
+			return
+		end
+		superPresses = 0
+	end, { timeout = superWindow, type = "oneshot" })
+end
+
 bind(
 	"SUPER + SUPER_L",
-	hl.dsp.exec_cmd("qs -c dynamic-island ipc call launcher toggle || " .. cfg.launcher),
-	desc("App-Menü", { release = true })
+	super_press,
+	desc("App-Menü (6x: Shell neu laden)", { release = true })
 )
 bind("SUPER + Space", hl.dsp.exec_cmd(cfg.launcher), desc("App-Starter ohne Shell"))
 -- Untermenues der Notch (Quickshell-IPC), nochmal druecken = zu.

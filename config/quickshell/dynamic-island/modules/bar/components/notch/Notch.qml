@@ -326,10 +326,38 @@ Item {
     width: open ? expandedWidth : collapsedWidth + 2 * growth
     height: open ? expandedHeight : notch.bandHeight
 
+    // ---- Leisten-Layout: einblenden statt morphen ----
+    // Im Insel-Layout waechst die Karte aus der kleinen Pille heraus. In der
+    // Leiste gibt es diese Pille nicht, dort springt die Breite von schmal auf
+    // die ganze Karte – das liest sich wie ein Sprung. Stattdessen blenden wir
+    // die Karte kurz ein und ziehen sie minimal auf.
+    readonly property bool leisteReveal: Config.appearance.layout === "leiste"
+    property real reveal: 1
+
     // Die Insel reagiert sofort auf den Zeiger – noch bevor sie aufklappt.
     // Angedockt waechst sie stattdessen (growth): eine skalierte Notch
     // wuerde sich mitsamt Schultern von der Oberkante loesen.
-    scale: !docked && hoverSensor.hovered && !open ? 1.04 : 1
+    scale: !docked && hoverSensor.hovered && !open ? 1.04
+         : notch.leisteReveal && notch.reveal < 1 ? 0.985 + 0.015 * notch.reveal
+         : 1
+    opacity: notch.leisteReveal ? 0.75 + 0.25 * notch.reveal : 1
+    // Beim Einblenden setzt sie ein paar Pixel hoeher an und rutscht hinunter
+    transform: Translate { y: notch.leisteReveal ? -8 * (1 - notch.reveal) : 0 }
+
+    onOpenChanged: if (open && !docked) {
+        notch.reveal = 0;
+        revealAnim.restart();
+    }
+
+    NumberAnimation {
+        id: revealAnim
+
+        target: notch
+        property: "reveal"
+        to: 1
+        duration: 170
+        easing.type: Easing.OutCubic
+    }
 
     // Aufklappen erst nach kurzem Verweilen, Zuklappen mit Nachlauf
     onContainsMouseChanged: {
@@ -382,9 +410,12 @@ Item {
         }
     }
 
-    Morph on width {}
-    Morph on height {}
-    Morph on scale {}
+    // Im Leisten-Layout nicht morphen: die Karte wird eingeblendet (siehe
+    // `leisteReveal`), ein Groessen-Tween von der schmalen Pille zur Karte
+    // wuerde mit dem Einblenden konkurrieren.
+    Morph on width { enabled: !notch.leisteReveal }
+    Morph on height { enabled: !notch.leisteReveal }
+    Morph on scale { enabled: !notch.leisteReveal }
 
     // Pille, solange sie flach ist; ab 2 x cardRadius Hoehe eine Karte.
     // Verlauf, Rand und Schatten bringt Surface mit (modules/widgets).
@@ -392,7 +423,9 @@ Item {
         id: pill
         anchors.fill: parent
 
-        maxRadius: notch.cardRadius
+        // Insel/Leiste: eine Stufe runder als die Pillen (wie die
+        // Schnelleinstellungs-Karte), angedockt bleibt es bei cardRadius.
+        maxRadius: notch.docked ? notch.cardRadius : notch.cardRadius + 4
         // Angedockt: schwarz, flach und ohne Rand – sie soll wie ein Teil
         // des Displayrahmens wirken, die Schultern muessen nahtlos passen.
         baseColor: notch.docked ? Appearance.notchColor : Colors.alpha(Colors.background, Appearance.surfaceAlpha)
@@ -406,6 +439,12 @@ Item {
         // Eingeklappt ist sie Rahmen, kein Objekt – Schatten erst, wenn sie
         // als Karte ueber den Fenstern liegt
         shadowStrength: !notch.docked || notch.open ? 1 : 0
+        // Im Leisten-Layout gibt die Maske die ganze Fensterhoehe frei. Der
+        // MultiEffect-Schatten zeichnet dann unter der grossen Karte seinen
+        // Padding-Block (blurMax, 32 px) als deckendes Schwarz – das las sich
+        // wie ein Balken unter dem Panel und liess sich weder ueber Blur noch
+        // Offset wegkriegen. Die Karte steht dort deshalb ohne Schatten.
+        shadow: !notch.leisteReveal && Appearance.shadow
 
         Behavior on shadowStrength {
             NumberAnimation { duration: Appearance.morphDuration * 0.65; easing.type: Easing.OutCubic }
