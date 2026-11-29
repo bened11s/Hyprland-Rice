@@ -36,6 +36,11 @@ def main():
     subprocess.run(['kwriteconfig6', '--file', 'kdeglobals', '--group', 'General',
                     '--key', 'ColorScheme', 'DynamicIsland-updating'], check=True)
     subprocess.run(['plasma-apply-colorscheme', 'DynamicIsland'], check=True, timeout=15)
+    # NOX-Terminal (kitty-Palette + fish-Prompt) aus demselben Schema neu rendern,
+    # bevor kitty per SIGUSR1 seine Config neu laedt.
+    sync = home / '.config/nox/terminal/bin/nox-theme-sync'
+    if sync.exists():
+        subprocess.run([str(sync)], check=False)
     for proc in Path('/proc').iterdir():
         if not proc.name.isdigit():
             continue

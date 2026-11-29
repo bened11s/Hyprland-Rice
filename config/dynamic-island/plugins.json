@@ -8,6 +8,9 @@
     },
     "desktop": {
       "hidden": true
+    },
+    "wallhaven": {
+      "sorting": "top"
     }
   }
 }

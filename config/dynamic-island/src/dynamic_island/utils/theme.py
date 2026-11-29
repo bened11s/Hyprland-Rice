@@ -19,6 +19,7 @@ from dynamic_island.utils.paths import (
     templates_dir,
     theme_dir,
     user_templates_dir,
+    wallpaper_path_path,
 )
 from dynamic_island.utils.scheme import get_scheme
 
@@ -161,6 +162,121 @@ def apply_hyprlock(colours: dict[str, str]) -> None:
     """
     template = gen_replace(colours, templates_dir / "hyprlock.conf")
     atomic_write(config_dir / "hypr/scheme/hyprlock.conf", template)
+
+
+GRUB_FONT_REGULAR = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Regular.ttf"
+GRUB_FONT_BOLD = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Bold.ttf"
+
+
+def _grub_font(src: str, size: int, out: Path) -> None:
+    """grub-mkfont aus einer TTF; Nerd-Font-Glyphen-Warnungen stumm schlucken."""
+    subprocess.run(
+        ["grub-mkfont", "-s", str(size), "-o", str(out), src],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+
+
+def _grub_select_pixmaps(primary: str, out_dir: Path) -> None:
+    """9-slice-Highlight in der Akzentfarbe fuer den ausgewaehlten Menueeintrag.
+
+    GRUB streckt n/s horizontal, e/w vertikal und c in beide Richtungen;
+    die Ecken bleiben in Originalgroesse. Der Eckenradius ist bewusst klein
+    (8px): die selected-Pixmap wird in GRUB um EckeTop+EckeUnten-1 hoeher als
+    item_height (content_height = item_height). Ein voller Radius (H/2) wuerde
+    die Pille doppelt so hoch machen und mit dem Nachbar-Item ueberlappen.
+    Master 400x48 mit Radius 8 passt zu item_height = 48 in theme.txt.
+    """
+    colour = f"#{primary}"
+    master = out_dir / "_master.png"
+    subprocess.run(
+        ["magick", "-size", "400x48", "xc:none", "-fill", colour,
+         "-draw", "roundrectangle 0,0 399,47 8,8", str(master)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+    crops = {
+        "nw": "8x8+0+0", "ne": "8x8+392+0",
+        "sw": "8x8+0+40", "se": "8x8+392+40",
+        "n": "1x8+200+0", "s": "1x8+200+40",
+        "w": "8x1+0+24", "e": "8x1+392+24",
+        "c": "1x1+200+24",
+    }
+    for name, geom in crops.items():
+        subprocess.run(
+            ["magick", str(master), "-crop", geom, "+repage",
+             str(out_dir / f"select_{name}.png")],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=True,
+        )
+    master.unlink(missing_ok=True)
+
+
+@log_exception
+def apply_grub(colours: dict[str, str], mode: str) -> None:
+    """GRUB-Theme aus Schema + aktuellem Wallpaper (geblurrt) neu erzeugen.
+
+    Schreibt zunaechst in den User-Staging-Ordner und kopiert dann per sudo
+    nach /boot/grub/themes/dynamic-island/; danach grub-mkconfig. Ohne
+    passwortloses sudo schlaegt der sudo-Teil still fehl und das Theme wird
+    erst beim naechsten erfolgreichen Lauf aktiv.
+    """
+    try:
+        wall = wallpaper_path_path.read_text().strip()
+    except OSError:
+        return
+    if not wall or not Path(wall).is_file():
+        return
+
+    staging = c_state_dir / "grub"
+    staging.mkdir(parents=True, exist_ok=True)
+
+    # Hintergrund: Wallpaper auf 1920x1080 (cover) + abdunkeln + stark blur,
+    # aehnlich wie hyprlock (blur 5x12, brightness 0.44).
+    subprocess.run(
+        ["magick", wall, "-resize", "1920x1080^", "-gravity", "center",
+         "-extent", "1920x1080", "-modulate", "100,44", "-blur", "0x24",
+         str(staging / "background.png")],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+
+    _grub_select_pixmaps(colours["primary"], staging)
+
+    # Fonts; die Namen in der pf2 ("JetBrainsMono NFM Regular|Bold <size>")
+    # muessen zu den item_font/selected_item_font/label-font in theme.txt passen.
+    _grub_font(GRUB_FONT_REGULAR, 28, staging / "jetbrainsmono-regular-28.pf2")
+    _grub_font(GRUB_FONT_BOLD, 28, staging / "jetbrainsmono-bold-28.pf2")
+    _grub_font(GRUB_FONT_REGULAR, 18, staging / "jetbrainsmono-regular-18.pf2")
+
+    (staging / "theme.txt").write_text(
+        gen_replace(colours, templates_dir / "grub/theme.txt", hash=True)
+    )
+
+    # nach /boot/grub kopieren + grub.cfg neu bauen
+    subprocess.run(
+        ["sudo", "-n", "mkdir", "-p", "/boot/grub/themes/dynamic-island"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+    subprocess.run(
+        ["sudo", "-n", "cp", "-rf", str(staging) + "/.",
+         "/boot/grub/themes/dynamic-island/"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+    subprocess.run(
+        ["sudo", "-n", "grub-mkconfig", "-o", "/boot/grub/grub.cfg"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
 
 
 @log_exception
@@ -462,6 +578,8 @@ def apply_colours(colours: dict[str, str], mode: str) -> None:
             apply_hypr(colours)
         if check("enableHyprlock"):
             apply_hyprlock(colours)
+        if check("enableGrub"):
+            apply_grub(colours, mode)
         if check("enableDiscord"):
             apply_discord(gen_scss(colours))
         if check("enableSpicetify"):

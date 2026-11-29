@@ -577,6 +577,226 @@ fn apply_user_templates(colours: &Colours, mode: &str) -> Res<()> {
     Ok(())
 }
 
+const GRUB_FONT_REGULAR: &str = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Regular.ttf";
+const GRUB_FONT_BOLD: &str = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Bold.ttf";
+const GRUB_THEME_DIR: &str = "/boot/grub/themes/dynamic-island";
+const SDDM_MEDIA_WALLPAPER: &str = "/usr/local/share/nox-media/wallpaper.jpg";
+const SDDM_THEME_CONF: &str = "/usr/local/share/sddm/themes/nox/theme.conf";
+
+/// Runs a command silently and fails on a non-zero exit, like Python `check=True`.
+fn run_silent(program: &str, args: &[&str]) -> Res<()> {
+    let status = Command::new(program)
+        .args(args)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(err)?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("{program} endete mit {status}"))
+    }
+}
+
+/// `sudo -n <args>`; fails silently without a passwordless sudo, like Python.
+fn run_sudo(args: &[&str]) -> Res<()> {
+    let mut full = vec!["-n"];
+    full.extend_from_slice(args);
+    run_silent("sudo", &full)
+}
+
+/// `grub-mkfont` aus einer TTF; Nerd-Font-Glyphen-Warnungen stumm schlucken.
+fn grub_font(src: &str, size: &str, out: &Path) -> Res<()> {
+    let status = Command::new("grub-mkfont")
+        .args(["-s", size, "-o"])
+        .arg(out)
+        .arg(src)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(err)?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("grub-mkfont endete mit {status}"))
+    }
+}
+
+/// 9-slice-Highlight fuer den ausgewaehlten Menueeintrag.
+///
+/// GRUB skaliert n/s horizontal, e/w vertikal und c in beide Richtungen; die
+/// Ecken bleiben in Originalgroesse. Der Eckenradius ist bewusst klein (8px):
+/// die selected-Pixmap wird in GRUB um EckeTop+EckeUnten-1 hoeher als
+/// item_height (content_height = item_height). Ein voller Radius (H/2) wuerde
+/// die Pille doppelt so hoch machen und mit dem Nachbar-Item ueberlappen.
+/// Master 400x48 mit Radius 8 passt zu item_height = 48 in theme.txt.
+fn grub_select_pixmaps(primary: &str, out_dir: &Path) -> Res<()> {
+    let colour = format!("#{primary}");
+    let master = out_dir.join("_master.png");
+    let status = Command::new("magick")
+        .args(["-size", "400x48", "xc:none", "-fill"])
+        .arg(&colour)
+        .args(["-draw", "roundrectangle 0,0 399,47 8,8"])
+        .arg(&master)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(err)?;
+    if !status.success() {
+        return Err(format!("magick endete mit {status}"));
+    }
+    for (name, geom) in [
+        ("nw", "8x8+0+0"),
+        ("ne", "8x8+392+0"),
+        ("sw", "8x8+0+40"),
+        ("se", "8x8+392+40"),
+        ("n", "1x8+200+0"),
+        ("s", "1x8+200+40"),
+        ("w", "8x1+0+24"),
+        ("e", "8x1+392+24"),
+        ("c", "1x1+200+24"),
+    ] {
+        let status = Command::new("magick")
+            .arg(&master)
+            .args(["-crop", geom, "+repage"])
+            .arg(out_dir.join(format!("select_{name}.png")))
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map_err(err)?;
+        if !status.success() {
+            return Err(format!("magick crop endete mit {status}"));
+        }
+    }
+    fs::remove_file(&master).ok();
+    Ok(())
+}
+
+/// GRUB-Theme aus Schema + aktuellem Wallpaper (geblurrt) neu erzeugen.
+///
+/// Schreibt zunaechst in den User-Staging-Ordner und kopiert dann per sudo nach
+/// /boot/grub/themes/dynamic-island/; danach grub-mkconfig. Ohne passwortloses
+/// sudo schlaegt der sudo-Teil still fehl und das Theme wird erst beim
+/// naechsten erfolgreichen Lauf aktiv.
+fn apply_grub(colours: &Colours) -> Res<()> {
+    let wall_path = paths::c_state_dir().join("wallpaper").join("path.txt");
+    let wall = read_text(&wall_path).ok().unwrap_or_default();
+    let wall = wall.trim();
+    if wall.is_empty() || !Path::new(wall).is_file() {
+        return Ok(());
+    }
+
+    let staging = paths::c_state_dir().join("grub");
+    fs::create_dir_all(&staging).map_err(err)?;
+
+    // Hintergrund: Wallpaper auf 1920x1080 (cover) + abdunkeln + stark blur,
+    // aehnlich wie hyprlock.
+    let background = staging.join("background.png");
+    let status = Command::new("magick")
+        .arg(wall)
+        .args([
+            "-resize", "1920x1080^", "-gravity", "center", "-extent", "1920x1080",
+            "-modulate", "100,44", "-blur", "0x24",
+        ])
+        .arg(&background)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(err)?;
+    if !status.success() {
+        return Err(format!("magick endete mit {status}"));
+    }
+
+    let primary = colours
+        .get("primary")
+        .map(text_of)
+        .ok_or("Farbe fehlt: primary")?;
+    grub_select_pixmaps(&primary, &staging)?;
+
+    grub_font(GRUB_FONT_REGULAR, "28", &staging.join("jetbrainsmono-regular-28.pf2"))?;
+    grub_font(GRUB_FONT_BOLD, "28", &staging.join("jetbrainsmono-bold-28.pf2"))?;
+    grub_font(GRUB_FONT_REGULAR, "18", &staging.join("jetbrainsmono-regular-18.pf2"))?;
+
+    write(&staging.join("theme.txt"), &gen_replace(colours, "grub/theme.txt", true)?)?;
+
+    // nach /boot/grub kopieren + grub.cfg neu bauen.
+    run_sudo(&["mkdir", "-p", GRUB_THEME_DIR])?;
+    let src = format!("{}/.", staging.display());
+    let dest = format!("{GRUB_THEME_DIR}/");
+    let cp = Command::new("sudo")
+        .args(["-n", "cp", "-rf"])
+        .arg(&src)
+        .arg(&dest)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(err)?;
+    if !cp.success() {
+        return Err(format!("sudo cp endete mit {cp}"));
+    }
+    run_sudo(&["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
+}
+
+/// SDDM-Theme (nox) aus Schema + aktuellem Wallpaper aktualisieren.
+///
+/// Das Wallpaper wird unverblurrt nach /usr/local/share/nox-media/wallpaper.jpg
+/// geschrieben; das Theme weichzeichnet selbst (blurWallpaper=true, FastBlur in
+/// Background.qml). theme.conf wird mit den Material-You-Farben neu erzeugt.
+fn apply_sddm(colours: &Colours) -> Res<()> {
+    let wall_path = paths::c_state_dir().join("wallpaper").join("path.txt");
+    let wall = read_text(&wall_path).ok().unwrap_or_default();
+    let wall = wall.trim();
+    if wall.is_empty() || !Path::new(wall).is_file() {
+        return Ok(());
+    }
+
+    let staging = paths::c_state_dir().join("sddm");
+    fs::create_dir_all(&staging).map_err(err)?;
+
+    let jpg = staging.join("wallpaper.jpg");
+    let status = Command::new("magick")
+        .arg(wall)
+        .args(["-quality", "90"])
+        .arg(&jpg)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(err)?;
+    if !status.success() {
+        return Err(format!("magick endete mit {status}"));
+    }
+
+    let conf = gen_replace(colours, "sddm-theme.conf", true)?;
+
+    // Wallpaper nach /usr/local/share/nox-media/ kopieren.
+    let cp = Command::new("sudo")
+        .args(["-n", "cp"])
+        .arg(&jpg)
+        .arg(SDDM_MEDIA_WALLPAPER)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(err)?;
+    if !cp.success() {
+        return Err(format!("sudo cp endete mit {cp}"));
+    }
+
+    // theme.conf per sudo tee schreiben (root-owned Verzeichnis).
+    let mut tee = Command::new("sudo")
+        .args(["-n", "tee"])
+        .arg(SDDM_THEME_CONF)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(err)?;
+    if let Some(stdin) = tee.stdin.as_mut() {
+        stdin.write_all(conf.as_bytes()).map_err(err)?;
+    }
+    tee.wait().map_err(err)?;
+    Ok(())
+}
+
 /// Colours and mode as they are in `scheme.json` now. Two quick changes run as two
 /// processes, and whoever gets the lock second is not necessarily the newer one, so
 /// after waiting the state on disk counts. That way the last change always wins.
@@ -648,6 +868,12 @@ pub fn apply_colours(colours: &Colours, mode: &str, scheme: &Scheme) -> Res<()> 
             )
             .map(drop)
         });
+    }
+    if check("enableGrub") {
+        logged("apply_grub", || apply_grub(colours));
+    }
+    if check("enableSddm") {
+        logged("apply_sddm", || apply_sddm(colours));
     }
     if check("enableDiscord") {
         let scss = gen_scss(colours);

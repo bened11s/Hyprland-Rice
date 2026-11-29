@@ -29,6 +29,8 @@
         "enableTerm": false,
         "enableHypr": true,
         "enableHyprlock": true,
+        "enableGrub": true,
+        "enableSddm": true,
         "enableGtk": true,
         "enableQt": true,
         "gtkThemeDark": "Breeze",

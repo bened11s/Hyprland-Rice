@@ -1,0 +1,43 @@
+# GRUB-Theme -- erzeugt von `dynamic-island scheme` / `... wallpaper`.
+# NICHT von Hand bearbeiten, die Datei wird bei jedem Themewechsel neu
+# geschrieben (theme.py -> apply_grub). Farben kommen aus scheme.json,
+# der Hintergrund ist das aktuelle, geblurrte Wallpaper (wie hyprlock).
+
+title-text: ""
+
+desktop-image: "background.png"
+desktop-color: "{{ $background }}"
+
+# Menue als zentrierte Karte; die Auswahl ist ein abgerundetes Highlight in
+# der Akzentfarbe (select_*.png, per 9-slice erzeugt, Eckenradius 8px).
+#
+# WICHTIG: GRUB macht die selected-Pixmap um EckeTop+EckeUnten-1 hoeher als
+# item_height (content_height = item_height). Bei 8px-Ecken ist die Pille
+# real 48+8+8-1 = 63px hoch; item_spacing=20 gibt 48+20=68px Stapelabstand,
+# damit die Pillen sich nicht ueberlappen.
++ boot_menu {
+    left = 30%
+    width = 40%
+    top = 28%
+    height = 400
+    item_height = 48
+    item_padding = 0
+    item_spacing = 20
+    item_font = "JetBrainsMono NFM Regular 28"
+    item_color = "{{ $onSurface }}"
+    selected_item_font = "JetBrainsMono NFM Bold 28"
+    selected_item_color = "{{ $onPrimary }}"
+    selected_item_pixmap_style = "select_*.png"
+}
+
++ label {
+    id = "__timeout__"
+    left = 42%
+    top = 84%
+    width = 300
+    height = 20
+    font = "JetBrainsMono NFM Regular 18"
+    color = "{{ $onSurfaceVariant }}"
+    align = "center"
+    text = "Startet in %ds"
+}

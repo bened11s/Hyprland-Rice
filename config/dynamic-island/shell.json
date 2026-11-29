@@ -6,8 +6,8 @@
         "bounce": "mittel",
         "clock": "24h",
         "font": "SF Pro",
-        "language": "en",
-        "layout": "notch",
+        "language": "de",
+        "layout": "leiste",
         "opacity": 1,
         "radius": 20,
         "shadow": true,
@@ -18,12 +18,14 @@
         "battery": true,
         "batteryDevice": "auto",
         "batteryPulse": true,
+        "clock": true,
         "media": true,
         "notifications": true,
         "settings": true,
         "stats": false,
         "tray": true,
         "workspaceCount": 5,
+        "workspaceStyle": "zahlen",
         "workspaces": true
     },
     "battery": {
@@ -36,7 +38,8 @@
     },
     "bluetooth": {
         "adapter": "",
-        "autoConnect": [],
+        "autoConnect": [
+        ],
         "lowBattery": 15,
         "notify": true,
         "scanSeconds": 60
@@ -57,7 +60,8 @@
     "lock": {
         "background": "wallpaper",
         "blur": true,
-        "layout": {},
+        "layout": {
+        },
         "media": true,
         "notifications": true,
         "style": "karte"
@@ -100,20 +104,20 @@
         "record": true,
         "stats": true,
         "sysCpu": true,
-        "sysDisk": true,
+        "sysDisk": false,
         "sysFreedom": true,
         "sysGpu": true,
         "sysRam": true,
-        "sysTemps": true,
+        "sysTemps": false,
         "sysThrottle": true,
-        "sysVram": true,
+        "sysVram": false,
         "visualizer": true,
         "visualizerStyle": "saeulen",
         "workspaceStyle": "staebchen",
         "workspaces": true
     },
     "notifications": {
-        "dnd": true,
+        "dnd": false,
         "peekSeconds": 5
     },
     "osd": {
@@ -167,6 +171,6 @@
         "random": "aus",
         "randomMinutes": 30,
         "randomScope": "alle",
-        "transition": "kreis"
+        "transition": "karte"
     }
 }
