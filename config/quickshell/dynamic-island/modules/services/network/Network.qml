@@ -75,8 +75,8 @@ Singleton {
     // zeichen, $, ` ...).
     property var queue: []
 
-    function run(cmd: var, note: string, target: string, kind: string): void {
-        root.queue = root.queue.concat([{ cmd, note, target, kind }]);
+    function run(cmd: var, note: string, target: string, kind: string, env: var): void {
+        root.queue = root.queue.concat([{ cmd, note, target, kind, env: env ?? ({}) }]);
         root.pump();
     }
 
@@ -95,6 +95,7 @@ Singleton {
         root.pendingKind = job.kind === "password" ? "connect" : (job.kind ?? "");
         root.busy = true;
         action.command = job.cmd;
+        action.environment = job.env;
         action.running = true;
     }
 
@@ -134,6 +135,21 @@ Singleton {
                  on ? I18n.tr("WLAN wird eingeschaltet…") : I18n.tr("WLAN wird ausgeschaltet…"), "", "radio");
     }
 
+    // Passwort ohne Prozessliste: nmcli liest es aus stdin bzw. aus einer
+    // temporaeren passwd-file; in argv steht es nie, `ps` zeigt es also nicht.
+    // Die Umgebung eines Prozesses ist nur fuer dieselbe UID lesbar.
+    function pskEdit(selector: string, value: string): var {
+        return ["sh", "-c",
+            'printf "set 802-11-wireless-security.key-mgmt wpa-psk\\nset 802-11-wireless-security.psk %s\\nsave\\nquit\\n" "$PSK" | nmcli connection edit ' + selector + ' "$1" >/dev/null',
+            "nmcli-psk", value];
+    }
+
+    function pskConnect(ssid: string): var {
+        return ["sh", "-c",
+            'f=$(mktemp) || exit 1; printf "802-11-wireless-security.psk:%s\\n" "$PSK" > "$f"; nmcli device wifi connect "$1" passwd-file "$f"; rc=$?; rm -f "$f"; exit $rc',
+            "nmcli-psk", ssid];
+    }
+
     // Verbinden. Gibt es ein Profil, wird DAS genommen – auch wenn ein
     // Passwort mitkommt (dann vorher gesetzt). Nur fuer ein voellig
     // unbekanntes Netz darf nmcli selbst ein Profil anlegen.
@@ -147,20 +163,20 @@ Singleton {
 
         const profile = root.bestProfile(net);
         const note = I18n.tr("Verbinde mit %1…").arg(net.ssid);
+        // Zeilenumbrueche koennten aus dem nmcli-Editor ausbrechen
+        const psk = (password ?? "").replace(/[\r\n]/g, "");
 
-        if (profile && password) {
-            root.run(["nmcli", "connection", "modify", "uuid", profile.uuid,
-                      "802-11-wireless-security.psk", password], I18n.tr("Passwort für %1 wird gesetzt…").arg(net.ssid),
-                     net.ssid, "password");
+        if (profile && psk) {
+            root.run(root.pskEdit("uuid", profile.uuid), I18n.tr("Passwort für %1 wird gesetzt…").arg(net.ssid),
+                     net.ssid, "password", { PSK: psk });
             root.run(["nmcli", "connection", "up", "uuid", profile.uuid], note, net.ssid, "connect");
         } else if (profile) {
             root.run(["nmcli", "connection", "up", "uuid", profile.uuid], note, net.ssid, "connect");
-        } else if (password) {
+        } else if (psk) {
             // Neues Netz: nmcli legt das Profil an. Scheitert es, raeumen wir
             // den dabei entstandenen Rest gleich wieder weg (siehe cleanupSsid).
             scan.cleanupSsid = net.ssid;
-            root.run(["nmcli", "device", "wifi", "connect", net.ssid, "password", password],
-                     note, net.ssid, "connect");
+            root.run(root.pskConnect(net.ssid), note, net.ssid, "connect", { PSK: psk });
         } else {
             scan.cleanupSsid = net.ssid;
             root.run(["nmcli", "device", "wifi", "connect", net.ssid], note, net.ssid, "connect");
