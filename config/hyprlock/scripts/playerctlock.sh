@@ -9,6 +9,29 @@
 THUMB=/tmp/hyde-mpris
 THUMB_BLURRED=/tmp/hyde-mpris-blurred
 
+# Cover-URLs kommen aus MPRIS – Webseiten koennen sie ueber die Media Session
+# setzen. Nur oeffentliche http(s)-Ziele abrufen, kein Loopback/LAN, kein file://.
+safe_art_url() {
+    case "$1" in http://*|https://*) ;; *) return 1 ;; esac
+    local host=${1#*://}
+    host=${host%%/*}
+    host=${host##*@}
+    case "$host" in \[*) host=${host#\[}; host=${host%%]*}
+        case "${host,,}" in
+            ::1|fc*|fd*|fe8*|fe9*|fea*|feb*) return 1 ;;
+        esac
+        return 0 ;; esac
+    host=${host%%:*}
+    host=${host,,}
+    case "$host" in
+        ""|localhost|127.*|10.*|192.168.*|169.254.*|0.0.0.0|::1) return 1 ;;
+        172.1[6-9].*|172.2[0-9].*|172.3[01].*) return 1 ;;
+        *.local|*.localhost|*.internal|*.lan|*.home.arpa) return 1 ;;
+        *.*) return 0 ;;
+    esac
+    return 1
+}
+
 if [ $# -eq 0 ]; then
     echo "Usage: $0 --title | --arturl | --artist | --position | --length | --album | --source"
     exit 1
@@ -66,10 +89,11 @@ convert_position() {
 fetch_thumb() {
     artUrl=$(playerctl -p spotify metadata --format '{{mpris:artUrl}}') 
     [[ "${artUrl}" = "$(cat "${THUMB}.inf")" ]] && return 0
+    safe_art_url "${artUrl}" || return 1
 
     printf "%s\n" "$artUrl" > "${THUMB}.inf"
 
-    curl -so "${THUMB}.png" "$artUrl"
+    curl -sf --proto "=http,https" --proto-redir "=http,https" --max-redirs 3 --max-time 10 -o "${THUMB}.png" "$artUrl"
     magick "${THUMB}.png" -quality 50 "${THUMB}.png"
     # Create blurred version
     magick "${THUMB}.png" -blur 200x7 -resize 1920x^ -gravity center -extent 1920x1080\! "${THUMB_BLURRED}.png"

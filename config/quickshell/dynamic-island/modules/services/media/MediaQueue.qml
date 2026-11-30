@@ -6,6 +6,8 @@ import QtWebSockets
 import Quickshell
 import Quickshell.Io
 
+import "ArtUrl.js" as ArtUrl
+
 // Spotify-Queue: vorherige und naechste Titel rund um den laufenden.
 //
 // MPRIS kennt keine Queue. Die liefert die Spicetify-Extension
@@ -22,11 +24,13 @@ import Quickshell.Io
 // Die Antwort auf "lyrics" ist {"type":"lyrics","uri","title","synced",
 // "lines":[{"t":ms,"text"}]} und landet in `lyrics` (Lyrics.qml liest sie).
 //
-// Andere lokale Clients duerfen die Extension mitsteuern: Nachrichten mit
-// "cmd" reicht der Server an alle anderen Clients weiter, Antworten der
-// Extension mit eigenem "type" (alles ausser queue/lyrics) ebenso, z. B.
-//   {"cmd":"play","query":"…","kind":"track|artist|album|playlist"}
+// Fremde lokale Clients duerfen die Extension mitsteuern, aber nur mit dem
+// Token aus $XDG_RUNTIME_DIR/dynamic-island-mediaqueue.token:
+//   {"cmd":"play","query":"…","kind":"track|artist|album|playlist","token":"…"}
 //   -> {"type":"play_result","ok",…}
+// Ohne Token wird nichts weitergereicht – eine Webseite kann die Datei nicht
+// lesen, ein lokaler Prozess derselben UID schon (der hat ohnehin Code-Exec).
+// Antworten der Extension gehen ebenfalls nur an autorisierte Clients.
 //
 // Benutzung:  MediaQueue.previous?.title, MediaQueue.upcoming?.art, MediaQueue.next
 Singleton {
@@ -60,9 +64,14 @@ Singleton {
     // sein Bild, sobald er nachrueckt
     readonly property int artAhead: 12
 
+    // Sockets, die eine Queue geschickt haben – nur an die gehen Befehle.
+    // (Die Extension ist der einzige Client, der das tut; ein Nachahmer
+    // bekommt damit hoechstens Befehle zu sehen, aber kein Token.)
+    property var extensions: []
+
     function command(msg: var): void {
         const text = JSON.stringify(msg);
-        for (const socket of root.sockets)
+        for (const socket of root.extensions)
             if (socket.status === WebSocket.Open)
                 socket.sendTextMessage(text);
     }
@@ -102,7 +111,7 @@ Singleton {
     function fetchArt(): void {
         const missing = [...root.rawPrev.slice(0, 3), ...root.rawNext.slice(0, root.artAhead)]
             .map(t => t.art)
-            .filter((url, i, all) => url && !root.cached[url] && all.indexOf(url) === i);
+            .filter((url, i, all) => url && ArtUrl.allowed(url) && !root.cached[url] && all.indexOf(url) === i);
         if (!missing.length)
             return;
         if (artFetch.running) {
@@ -124,7 +133,7 @@ Singleton {
 
         // Laedt nur, was fehlt; meldet jede vorhandene Datei per URL zurueck
         command: ["sh", "-c", `printf '%s\\n' "$ART_LIST" | while IFS="$(printf '\\t')" read -r url file; do
-            test -s "$file" || curl -sfL --max-time 10 --create-dirs -o "$file" "$url"
+            test -s "$file" || curl -sfL --proto "=http,https" --proto-redir "=http,https" --max-redirs 3 --max-time 10 --create-dirs -o "$file" "$url"
             test -s "$file" && printf '%s\\n' "$url"
         done`]
 
@@ -150,37 +159,74 @@ Singleton {
 
     // ---- Server ---------------------------------------------------------
 
-    // Fremde Befehle/Antworten zwischen den Clients durchreichen (siehe oben)
-    function relay(from: var, text: string): void {
+    // Token fuer lokale Steuer-Clients: liegt in $XDG_RUNTIME_DIR und ist nur
+    // fuer den eigenen Benutzer lesbar. Eine Webseite kommt nicht daran,
+    // ein lokaler Prozess derselben UID schon – der hat ohnehin Code-Exec.
+    property string token: ""
+
+    // Sockets, die das Token vorgelegt haben: duerfen Befehle schicken und
+    // Antworten der Extension empfangen.
+    property var authorized: []
+
+    Process {
+        id: tokenProc
+
+        command: ["sh", "-c", 'd="${XDG_RUNTIME_DIR:-/tmp}"; f="$d/dynamic-island-mediaqueue.token"; if [ ! -s "$f" ]; then umask 077; head -c 32 /dev/urandom | base64 -w0 > "$f"; fi; chmod 600 "$f"; cat "$f"']
+
+        stdout: StdioCollector {
+            onStreamFinished: root.token = text.trim()
+        }
+
+        running: true
+    }
+
+    // Befehle nur mit gueltigem Token weiterreichen (siehe Kopfkommentar) –
+    // und nur an die Extension, ohne das Token weiterzugeben.
+    function relayCommand(from: var, msg: var, text: string): void {
+        if (!root.token || msg.token !== root.token)
+            return;
+        if (root.authorized.indexOf(from) === -1)
+            root.authorized = root.authorized.concat([from]);
+        delete msg.token;
+        const out = JSON.stringify(msg);
+        for (const socket of root.extensions)
+            if (socket !== from && socket.status === WebSocket.Open)
+                socket.sendTextMessage(out);
+    }
+
+    // Antworten der Extension nur an authentifizierte Clients
+    function forwardResult(from: var, text: string): void {
+        for (const socket of root.sockets)
+            if (socket !== from && root.authorized.indexOf(socket) !== -1
+                    && socket.status === WebSocket.Open)
+                socket.sendTextMessage(text);
+    }
+
+    function receive(from: var, text: string): void {
         let msg;
         try {
             msg = JSON.parse(text);
         } catch (e) {
             return;
         }
-        if (!msg?.cmd && (!msg?.type || msg.type === "queue" || msg.type === "lyrics"))
-            return;
-        for (const socket of root.sockets)
-            if (socket !== from && socket.status === WebSocket.Open)
-                socket.sendTextMessage(text);
-    }
-
-    function receive(text: string): void {
-        let msg;
-        try {
-            msg = JSON.parse(text);
-        } catch (e) {
+        if (msg?.cmd) {
+            root.relayCommand(from, msg, text);
             return;
         }
         if (msg?.type === "lyrics") {
             root.lyrics = msg;
+            root.forwardResult(from, text);
             return;
         }
-        if (msg?.type !== "queue")
+        if (msg?.type !== "queue") {
+            root.forwardResult(from, text);
             return;
+        }
         root.current = msg.current ?? null;
         root.rawPrev = Array.isArray(msg.prev) ? msg.prev : [];
         root.rawNext = Array.isArray(msg.next) ? msg.next : [];
+        if (root.extensions.indexOf(from) === -1)
+            root.extensions = root.extensions.concat([from]);
         root.fetchArt();
     }
 
@@ -238,14 +284,15 @@ Singleton {
             root.sockets.push(socket);
             root.clients++;
             let gone = false; // Error und Closed koennen beide kommen
-            socket.textMessageReceived.connect(root.receive);
-            socket.textMessageReceived.connect(text => root.relay(socket, text));
+            socket.textMessageReceived.connect(text => root.receive(socket, text));
             socket.statusChanged.connect(() => {
                 if (gone || (socket.status !== WebSocket.Closed && socket.status !== WebSocket.Error))
                     return;
                 gone = true;
                 root.clients--;
                 root.sockets = root.sockets.filter(s => s !== socket);
+                root.authorized = root.authorized.filter(s => s !== socket);
+                root.extensions = root.extensions.filter(s => s !== socket);
             });
         }
     }

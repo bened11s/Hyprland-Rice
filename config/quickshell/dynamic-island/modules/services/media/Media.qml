@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 
 import qs.modules.services.core
+import "ArtUrl.js" as ArtUrl
 
 // Medien-Service: eine einzige Quelle fuer alles, was die Leiste ueber die
 // laufende Wiedergabe wissen muss.
@@ -95,6 +96,14 @@ Singleton {
         if (!url || url.startsWith("file://"))
             return;
 
+        // artUrl kommt aus MPRIS und damit aus fremder Hand (Webseiten setzen
+        // ueber die Media Session beliebige URLs). Nur oeffentliche http(s)-
+        // Ziele an curl geben, sonst waere das ein blinder SSRF-Kanal.
+        if (!ArtUrl.allowed(url)) {
+            console.warn("Media: Cover-URL verworfen:", url);
+            return;
+        }
+
         // Dateiname aus der Adresse: derselbe Track holt sich das Bild nicht
         // zweimal, und der Name bleibt ueber Neustarts stabil.
         const file = root.artDir + url.replace(/^https?:\/\//, "").replace(/[^A-Za-z0-9]/g, "_");
@@ -148,7 +157,9 @@ Singleton {
         property string file: ""
 
         // `test -s` zuerst: was schon im Cache liegt, wird nicht neu geladen.
-        command: ["sh", "-c", 'test -s "$ART_FILE" || curl -sfL --max-time 10 --create-dirs -o "$ART_FILE" "$ART_URL"']
+        // --proto/--proto-redir: auch ein Redirect darf kein file:// oder
+        // gopher:// werden; ohne -L waeren relative CDN-Weiterleitungen tot.
+        command: ["sh", "-c", 'test -s "$ART_FILE" || curl -sfL --proto "=http,https" --proto-redir "=http,https" --max-redirs 3 --max-time 10 --create-dirs -o "$ART_FILE" "$ART_URL"']
 
         onExited: code => {
             if (code === 0)
