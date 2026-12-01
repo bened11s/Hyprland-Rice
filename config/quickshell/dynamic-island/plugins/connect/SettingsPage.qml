@@ -322,8 +322,8 @@ Item {
                             rightMargin: 12
                             verticalCenter: parent.verticalCenter
                         }
-                        text: page.svc?.mock ? "Demo-Daten · Rust-Core verbunden"
-                                             : "Rust-Core verbunden"
+                        text: page.svc?.mock ? "Mock-Daten · der Rust-Core folgt in Phase 3"
+                                             : "Verbunden über den lokalen Core"
                         color: Colors.fgSurfaceVariant
                         font.family: Config.font
                         font.pixelSize: 11
