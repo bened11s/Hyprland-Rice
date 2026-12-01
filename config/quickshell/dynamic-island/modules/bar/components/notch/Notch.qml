@@ -742,11 +742,6 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            // HYPR Connect: Gerätezahl, Transfer oder Fehler
-            ConnectBadge {
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
             // Aufnahme-Punkt, pulst langsam wie sein Gegenstueck im Insel-Layout
             Rectangle {
                 id: dockedRecordDot

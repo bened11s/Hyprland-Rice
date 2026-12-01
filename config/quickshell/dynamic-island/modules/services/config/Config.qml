@@ -874,7 +874,6 @@ Singleton {
                 property int columns: 4
                 property list<string> rows: [
                     "wifi:2,bluetooth:2",
-                    "connect.status:2,connect.clipboard:1,connect.pair:1",
                     "vpn:2,nosleep:2",
                     "gamemode:2,settings:2",
                     "record:4",
