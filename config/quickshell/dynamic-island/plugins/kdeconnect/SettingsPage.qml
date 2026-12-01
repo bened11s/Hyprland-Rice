@@ -5,6 +5,7 @@ import QtQuick.Dialogs
 
 import qs
 import qs.modules.services.config
+import qs.modules.services.plugins
 import qs.modules.settings
 
 // Seite „Geräte verwalten“ im Einstellungsfenster. Sie ist die ausführliche
@@ -46,8 +47,14 @@ Item {
     function sendText(field: var): void {
         if (!page.svc || page.selectedSend === "")
             return;
+        if (page.svc.allowText === false)
+            return;
         page.svc.shareText(page.selectedSend, field.text);
         field.text = "";
+    }
+
+    function openFeatures(): void {
+        SettingsState.openPage(Plugins.sectionPrefix + "kdeconnect");
     }
 
     Component.onCompleted: {
@@ -322,6 +329,7 @@ Item {
 
             ActionButton {
                 visible: deviceItem.paired && deviceItem.connected
+                         && (page.svc?.allowPing ?? true)
                 label: "Ping"
                 icon: "notifications_active"
                 onClicked: page.svc?.ping(deviceItem.device.id)
@@ -329,6 +337,7 @@ Item {
 
             ActionButton {
                 visible: deviceItem.paired && deviceItem.connected
+                         && (page.svc?.allowPing ?? true)
                 label: "Klingeln"
                 icon: "ring_volume"
                 onClicked: page.svc?.ring(deviceItem.device.id)
@@ -336,6 +345,7 @@ Item {
 
             ActionButton {
                 visible: deviceItem.paired && deviceItem.connected
+                         && (page.svc?.allowClipboard ?? true)
                 label: "Clipboard"
                 icon: "content_copy"
                 onClicked: page.svc?.sendClipboard(deviceItem.device.id)
@@ -343,6 +353,7 @@ Item {
 
             ActionButton {
                 visible: deviceItem.paired && deviceItem.connected
+                         && (page.svc?.allowFiles ?? true)
                 label: "Datei"
                 icon: "attach_file"
                 onClicked: {
@@ -525,6 +536,12 @@ Item {
                             spacing: 6
 
                             ActionButton {
+                                label: "Funktionen"
+                                icon: "tune"
+                                onClicked: page.openFeatures()
+                            }
+
+                            ActionButton {
                                 label: "Suchen"
                                 icon: "search"
                                 primary: true
@@ -607,7 +624,9 @@ Item {
             // Senden
             Card {
                 heading: "Text oder Link senden"
-                hint: "an ein verbundenes Gerät"
+                hint: page.svc?.allowText === false
+                      ? "in den Einstellungen ausgeschaltet"
+                      : "an ein verbundenes Gerät"
 
                 Column {
                     width: parent.width
@@ -620,6 +639,15 @@ Item {
                         color: Colors.fgSurfaceVariant
                         font.family: Config.font
                         font.pixelSize: 11
+                    }
+
+                    Text {
+                        visible: page.svc?.allowText === false
+                        text: "Textversand ist aus. Unter Einstellungen → Plugins → KDE Connect wieder einschalten."
+                        color: Colors.fgSurfaceVariant
+                        font.family: Config.font
+                        font.pixelSize: 11
+                        wrapMode: Text.Wrap
                     }
 
                     Flow {
@@ -686,6 +714,7 @@ Item {
                             icon: "send"
                             primary: true
                             enabled: page.selectedSend !== "" && textField.text.trim() !== ""
+                                     && page.svc?.allowText !== false
                             onClicked: page.sendText(textField)
                         }
                     }

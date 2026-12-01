@@ -346,6 +346,7 @@ Variants {
                     KdeConnectPill {
                         id: connectPill
                         visible: bar.leisteMode && connectPill.svc !== null
+                                 && (connectPill.svc.showBadge ?? true)
                         anchors {
                             right: bar.leisteMode && Config.bar.settings ? settings.left : parent.right
                             rightMargin: bar.leisteMode && Config.bar.settings ? 10 : HyprGaps.right

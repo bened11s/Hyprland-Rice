@@ -17,7 +17,7 @@ Item {
     readonly property var svc: badge.host?.instance ?? null
     readonly property bool request: (badge.svc?.devices ?? []).some(d => d.pairRequestedByPeer)
     readonly property bool connected: (badge.svc?.connectedCount ?? 0) > 0
-    readonly property bool show: badge.request || badge.connected
+    readonly property bool show: (badge.svc?.showBadge ?? true) && (badge.request || badge.connected)
 
     function syncHost(): void {
         badge.host = Plugins.host("kdeconnect");

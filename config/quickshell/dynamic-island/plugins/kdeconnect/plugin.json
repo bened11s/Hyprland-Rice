@@ -10,6 +10,33 @@
     "defaultEnabled": true,
     "builtin": true,
     "main": "Main.qml",
+    "settings": {
+        "badge": {
+            "default": true,
+            "title": "Status-Badge anzeigen",
+            "desc": "Zeigt das KDE-Connect-Badge in Notch und Leiste, solange ein Gerät verbunden ist oder eine Kopplungsanfrage offen ist."
+        },
+        "text": {
+            "default": true,
+            "title": "Text und Links senden",
+            "desc": "Erlaubt das Senden von Text oder Links an gekoppelte Geräte."
+        },
+        "clipboard": {
+            "default": true,
+            "title": "Zwischenablage senden",
+            "desc": "Erlaubt das Senden der lokalen Zwischenablage an ein verbundenes Gerät."
+        },
+        "files": {
+            "default": true,
+            "title": "Dateien senden",
+            "desc": "Erlaubt das Senden von Dateien an gekoppelte Geräte."
+        },
+        "ping": {
+            "default": true,
+            "title": "Ping und Klingeln",
+            "desc": "Erlaubt Ping- und Klingelbefehle an verbundene Geräte."
+        }
+    },
     "tiles": {
         "status": {
             "label": "KDE Connect",

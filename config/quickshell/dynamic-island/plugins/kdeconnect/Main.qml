@@ -34,6 +34,14 @@ QtObject {
     readonly property var pairedDevices: root.devices.filter(d => d.paired)
     readonly property var unpairedDevices: root.devices.filter(d => !d.paired)
 
+    // Shell-Funktionen lassen sich in den Einstellungen einzeln abschalten.
+    // KDE Connect selbst und seine Geräte bleiben davon unberührt.
+    readonly property bool showBadge: root.plugin?.settings?.badge ?? true
+    readonly property bool allowText: root.plugin?.settings?.text ?? true
+    readonly property bool allowClipboard: root.plugin?.settings?.clipboard ?? true
+    readonly property bool allowFiles: root.plugin?.settings?.files ?? true
+    readonly property bool allowPing: root.plugin?.settings?.ping ?? true
+
     readonly property string script: root.plugin.dir + "/status.sh"
 
     function deviceById(id: string): var {
@@ -97,18 +105,30 @@ QtObject {
     function ping(id: string): void {
         if (!id)
             return;
+        if (!root.allowPing) {
+            root.message = "Ping ist in den Einstellungen ausgeschaltet";
+            return;
+        }
         root.runAction(["kdeconnect-cli", "-d", id, "--ping"], "Ping gesendet");
     }
 
     function ring(id: string): void {
         if (!id)
             return;
+        if (!root.allowPing) {
+            root.message = "Klingeln ist in den Einstellungen ausgeschaltet";
+            return;
+        }
         root.runAction(["kdeconnect-cli", "-d", id, "--ring"], "Gerät klingelt");
     }
 
     function sendClipboard(id: string): void {
         if (!id)
             return;
+        if (!root.allowClipboard) {
+            root.message = "Zwischenablage ist in den Einstellungen ausgeschaltet";
+            return;
+        }
         root.runAction(["kdeconnect-cli", "-d", id, "--send-clipboard"], "Zwischenablage gesendet");
     }
 
@@ -121,12 +141,20 @@ QtObject {
     function shareText(id: string, text: string): void {
         if (!id || text.trim() === "")
             return;
+        if (!root.allowText) {
+            root.message = "Textversand ist in den Einstellungen ausgeschaltet";
+            return;
+        }
         root.runAction(["kdeconnect-cli", "-d", id, "--share-text", text], "Text gesendet");
     }
 
     function shareFile(id: string, url: string): void {
         if (!id || !url)
             return;
+        if (!root.allowFiles) {
+            root.message = "Dateiversand ist in den Einstellungen ausgeschaltet";
+            return;
+        }
         let path = url;
         if (path.startsWith("file://"))
             path = decodeURIComponent(path.slice(7));

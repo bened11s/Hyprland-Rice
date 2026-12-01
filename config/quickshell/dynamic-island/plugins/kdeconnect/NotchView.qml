@@ -242,19 +242,19 @@ Item {
                 }
 
                 ActionIcon {
-                    visible: row.paired && row.connected
+                    visible: row.paired && row.connected && (view.svc?.allowPing ?? true)
                     icon: "notifications_active"
                     onClicked: view.svc?.ping(row.device.id)
                 }
 
                 ActionIcon {
-                    visible: row.paired && row.connected
+                    visible: row.paired && row.connected && (view.svc?.allowClipboard ?? true)
                     icon: "content_copy"
                     onClicked: view.svc?.sendClipboard(row.device.id)
                 }
 
                 ActionIcon {
-                    visible: row.paired && row.connected
+                    visible: row.paired && row.connected && (view.svc?.allowFiles ?? true)
                     icon: "attach_file"
                     onClicked: {
                         view.fileDevice = row.device.id;
@@ -550,6 +550,7 @@ Item {
                 spacing: 6
 
                 Chip {
+                    visible: view.svc?.allowClipboard ?? true
                     icon: "content_copy"
                     label: "Clipboard"
                     onClicked: {
@@ -559,6 +560,7 @@ Item {
                 }
 
                 Chip {
+                    visible: view.svc?.allowPing ?? true
                     icon: "notifications_active"
                     label: "Ping"
                     onClicked: {
