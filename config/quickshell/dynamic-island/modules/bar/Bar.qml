@@ -343,14 +343,27 @@ Variants {
                         cardRadius: bar.cardRadius
                     }
 
+                    /* HYPR Connect: nur im Leisten-Layout, links der Steuerung */
+                    ConnectPill {
+                        id: connectPill
+                        visible: bar.leisteMode
+                        anchors {
+                            right: Config.bar.settings ? settings.left : parent.right
+                            rightMargin: Config.bar.settings ? 10 : HyprGaps.right
+                        }
+                        verticalMargin: bar.verticalMargin
+                        borderWidth: bar.borderWidth
+                        borderColor: bar.borderColor
+                        cardRadius: bar.cardRadius
+                    }
+
                     MediaPlayer {
                         id: media
                         visible: Config.bar.media
                         // Im Leisten-Layout links von der Steuerung, sonst
                         // wie bisher am rechten Rand
-                        anchors.right: bar.leisteMode && Config.bar.settings ? settings.left : parent.right
-                        anchors.rightMargin: bar.leisteMode && Config.bar.settings
-                                              ? 10 : HyprGaps.right
+                        anchors.right: bar.leisteMode ? connectPill.left : parent.right
+                        anchors.rightMargin: bar.leisteMode ? 10 : HyprGaps.right
                         verticalMargin: bar.verticalMargin    // Gesamt-Rand oben+unten; durchs Zentrieren je 10
                         borderWidth: bar.borderWidth   // `this` gibt es in QML-Bindings nicht
                         borderColor: bar.borderColor   // Quelle: eine Ebene weiter oben definiert

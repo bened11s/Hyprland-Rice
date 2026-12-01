@@ -7,7 +7,7 @@
         "clock": "24h",
         "font": "SF Pro",
         "language": "de",
-        "layout": "leiste",
+        "layout": "notch",
         "opacity": 1,
         "radius": 20,
         "shadow": true,
@@ -130,6 +130,7 @@
         "columns": 4,
         "rows": [
             "wifi:2,bluetooth:2",
+            "connect.status:2,connect.clipboard:1,connect.pair:1",
             "vpn:2,nosleep:2",
             "gamemode:2,settings:2",
             "lock:2,dnd:2",

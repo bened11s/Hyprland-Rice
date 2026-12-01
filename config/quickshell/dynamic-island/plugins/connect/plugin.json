@@ -1,0 +1,98 @@
+{
+    "$schema": "../plugin.schema.json",
+    "id": "connect",
+    "name": "HYPR Connect",
+    "version": "0.2.0",
+    "api": 1,
+    "author": "bened11s",
+    "icon": "devices",
+    "description": "Geräte im lokalen Netzwerk koppeln, Dateien und Zwischenablage teilen – direkt oder über den eigenen Relay. Oberfläche in Notch, Schnelleinstellungen und Einstellungen.",
+    "defaultEnabled": true,
+    "builtin": true,
+    "main": "Main.qml",
+    "settings": {
+        "enabled": {
+            "default": true,
+            "title": "HYPR Connect aktiv",
+            "desc": "Erkennung, Verbindungen und Übertragungen. Aus bleiben alle Dienste still."
+        },
+        "mode": {
+            "default": "auto",
+            "title": "Verbindungsmodus",
+            "desc": "Auto nimmt die direkte Verbindung und weicht nur bei Bedarf auf den Relay aus",
+            "options": ["auto", "direct", "relay"],
+            "labels": {
+                "auto": "Automatisch",
+                "direct": "Nur direkt",
+                "relay": "Nur Relay"
+            }
+        },
+        "relayUrl": {
+            "default": "",
+            "title": "Relay-Server",
+            "desc": "Adresse des selbst gehosteten HYPR-Servers, z. B. relay.example.org:4433",
+            "requires": { "mode": "relay" }
+        },
+        "files": {
+            "default": true,
+            "title": "Dateiübertragung",
+            "desc": "Dateien und Ordner an gekoppelte Geräte senden"
+        },
+        "clipboard": {
+            "default": true,
+            "title": "Zwischenablage",
+            "desc": "Text und Links mit gekoppelten Geräten teilen"
+        },
+        "notifications": {
+            "default": false,
+            "title": "Benachrichtigungen",
+            "desc": "Benachrichtigungen an gekoppelte Geräte spiegeln – braucht eine ausdrückliche Freigabe je Gerät"
+        },
+        "media": {
+            "default": false,
+            "title": "Mediensteuerung",
+            "desc": "Wiedergabe auf gekoppelten Geräten steuern – braucht eine ausdrückliche Freigabe je Gerät"
+        }
+    },
+    "tiles": {
+        "status": {
+            "label": "HYPR Connect",
+            "icon": "devices",
+            "kind": "pill",
+            "component": "Tile.qml"
+        },
+        "clipboard": {
+            "label": "Clipboard",
+            "icon": "content_copy",
+            "kind": "circle",
+            "component": "ClipboardTile.qml"
+        },
+        "pair": {
+            "label": "Koppeln",
+            "icon": "qr_code_2",
+            "kind": "circle",
+            "component": "PairTile.qml"
+        }
+    },
+    "panels": {
+        "notch": {
+            "component": "NotchView.qml",
+            "icon": "devices"
+        }
+    },
+    "pages": {
+        "manage": {
+            "title": "Geräte verwalten",
+            "icon": "devices",
+            "component": "SettingsPage.qml"
+        }
+    },
+    "keybinds": {
+        "toggle": {
+            "keys": "SUPER + ALT + C",
+            "title": "HYPR Connect",
+            "group": "Werkzeuge",
+            "ipc": "toggle"
+        }
+    }
+}
