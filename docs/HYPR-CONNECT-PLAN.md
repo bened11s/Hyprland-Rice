@@ -206,3 +206,40 @@ identische Pairing- und Berechtigungslogik. Kein Code in diesem Repo.
   zwei Prozessen/Containern möglich; Direct-Transfer wird lokal gegen den
   eigenen Daemon getestet, echtes LAN-Pairing braucht ein zweites Gerät.
 - Android bleibt Phase 8 und ist nicht Teil dieses Repos.
+
+## 7. Umsetzungsstand
+
+**Phase 1 und 2 (Commit `fb15513`)**
+
+- Audit und Architekturentscheidungen in diesem Dokument.
+- Eingebettetes Plugin `plugins/connect/` mit Kacheln für Status,
+  Clipboard und Pairing, Notch-Panel und Einstellungsseite.
+- Status in Dynamic Island (`ConnectBadge`) und Leiste (`ConnectPill`).
+- Standard-Kacheln in `quick.rows`; Demo-Daten zunächst im QML-Modell.
+
+**Phase 3 (Rust-Core und Zustands-IPC)**
+
+- Workspace-Member `config/dynamic-island/rust/connect`:
+  `hypr-connectd` (Daemon) und `hypr-connect` (CLI), keine eigene UI.
+- Ed25519-Identität unter `~/.local/state/hypr-connect/identity.json`
+  (0600), Zustand atomar in `state.json` (0600).
+- Unix-Socket-IPC `ctl …`; QML liest `state.json` per `FileView`
+  (`watchChanges`), schreibt nur über das CLI. Kein Polling.
+- Protobuf-Schema mit `msg_id`, Session-Nonce und Zähler als
+  Replay-Schutz; QUIC/ALPN `hypr-connect/1` für Phase 4/5 vorbereitet.
+- Demo-Daten nur auf Befehl: `hypr-connect ctl demo`; `ctl reset`
+  entfernt sie wieder. Die ausgelieferte UI startet leer.
+
+Wichtige Befehle:
+
+```sh
+hypr-connect ctl status
+hypr-connect ctl start | stop | toggle
+hypr-connect ctl set-mode auto|direct|relay
+hypr-connect ctl pair | cancel-pair
+hypr-connect ctl demo | reset
+```
+
+Noch nicht umgesetzt (Phasen 4–8): mDNS-Discovery, echter
+Pairing-Handshake mit Schlüssel-Pinning, QUIC-Transport und Dateitransfer,
+Clipboard-Sync über das Netz, Relay-Server/Fallback, Android-App.

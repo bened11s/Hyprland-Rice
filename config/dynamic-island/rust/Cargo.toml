@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["idle-helper", "bluetooth-agent", "common", "cli", "looks"]
+members = ["idle-helper", "bluetooth-agent", "common", "cli", "looks", "connect"]
 
 [workspace.package]
 edition = "2024"
