@@ -1,0 +1,54 @@
+{
+    "$schema": "../plugin.schema.json",
+    "id": "kdeconnect",
+    "name": "KDE Connect",
+    "version": "1.0.0",
+    "api": 1,
+    "author": "bened11s",
+    "icon": "devices",
+    "description": "Gekoppelte Geräte, Zwischenablage, Dateien und Klingeln direkt aus der Shell – über den bereits laufenden KDE-Connect-Dienst.",
+    "defaultEnabled": true,
+    "builtin": true,
+    "main": "Main.qml",
+    "tiles": {
+        "status": {
+            "label": "KDE Connect",
+            "icon": "devices",
+            "kind": "pill",
+            "component": "Tile.qml"
+        },
+        "clipboard": {
+            "label": "Zwischenablage",
+            "icon": "content_copy",
+            "kind": "circle",
+            "component": "ClipboardTile.qml"
+        },
+        "pair": {
+            "label": "Koppeln",
+            "icon": "add_link",
+            "kind": "circle",
+            "component": "PairTile.qml"
+        }
+    },
+    "panels": {
+        "notch": {
+            "component": "NotchView.qml",
+            "icon": "devices"
+        }
+    },
+    "pages": {
+        "manage": {
+            "title": "Geräte verwalten",
+            "icon": "devices",
+            "component": "SettingsPage.qml"
+        }
+    },
+    "keybinds": {
+        "toggle": {
+            "keys": "SUPER + ALT + K",
+            "title": "KDE Connect",
+            "group": "Werkzeuge",
+            "ipc": "toggle"
+        }
+    }
+}

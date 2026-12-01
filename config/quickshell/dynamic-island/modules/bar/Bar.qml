@@ -343,14 +343,28 @@ Variants {
                         cardRadius: bar.cardRadius
                     }
 
+                    KdeConnectPill {
+                        id: connectPill
+                        visible: bar.leisteMode && connectPill.svc !== null
+                        anchors {
+                            right: bar.leisteMode && Config.bar.settings ? settings.left : parent.right
+                            rightMargin: bar.leisteMode && Config.bar.settings ? 10 : HyprGaps.right
+                        }
+                        verticalMargin: bar.verticalMargin
+                        borderWidth: bar.borderWidth
+                        borderColor: bar.borderColor
+                        cardRadius: bar.cardRadius
+                    }
+
                     MediaPlayer {
                         id: media
                         visible: Config.bar.media
                         // Im Leisten-Layout links von der Steuerung, sonst
                         // wie bisher am rechten Rand
-                        anchors.right: bar.leisteMode && Config.bar.settings ? settings.left : parent.right
-                        anchors.rightMargin: bar.leisteMode && Config.bar.settings
-                                              ? 10 : HyprGaps.right
+                        anchors.right: bar.leisteMode && connectPill.visible ? connectPill.left
+                                     : bar.leisteMode && Config.bar.settings ? settings.left : parent.right
+                        anchors.rightMargin: bar.leisteMode
+                                              && (connectPill.visible || Config.bar.settings) ? 10 : HyprGaps.right
                         verticalMargin: bar.verticalMargin    // Gesamt-Rand oben+unten; durchs Zentrieren je 10
                         borderWidth: bar.borderWidth   // `this` gibt es in QML-Bindings nicht
                         borderColor: bar.borderColor   // Quelle: eine Ebene weiter oben definiert
@@ -367,10 +381,12 @@ Variants {
                         visible: Config.bar.notifications
                         // Ohne Medien-Karte rueckt sie vor die Settings-Karte
                         // (Leiste) bzw. an den rechten Rand (Insel)
-                        readonly property bool leftNeighbour: bar.leisteMode ? Config.bar.media || Config.bar.settings
-                                                                             : Config.bar.media
+                        readonly property bool leftNeighbour: bar.leisteMode
+                            ? Config.bar.media || connectPill.visible || Config.bar.settings
+                            : Config.bar.media
                         anchors {
                             right: Config.bar.media ? media.left
+                                 : bar.leisteMode && connectPill.visible ? connectPill.left
                                  : bar.leisteMode && Config.bar.settings ? settings.left : parent.right
                             rightMargin: notifications.leftNeighbour ? 10 : HyprGaps.right
                         }

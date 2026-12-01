@@ -742,6 +742,10 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
 
+            KdeConnectBadge {
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
             // Aufnahme-Punkt, pulst langsam wie sein Gegenstueck im Insel-Layout
             Rectangle {
                 id: dockedRecordDot
