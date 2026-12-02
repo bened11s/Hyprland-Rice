@@ -58,7 +58,7 @@ Column {
     function liveFor(device: var): var {
         if (!device)
             return null;
-        for (const d of (UPower.devices?.values ?? []).concat(Power.extraBatteries)) {
+        for (const d of (UPower.devices?.values ?? []).concat(Power.allExtras)) {
             if (d?.isPresent && d.model !== "" && device.aliases.includes(d.model))
                 return d;
         }

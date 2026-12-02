@@ -207,6 +207,7 @@ var strings = {
     "Automatisch verbinden": "Connect automatically",
     "automatisch": "auto",
     "Config": "Config",
+    "Case": "Case",
     "Cover-Stil": "Cover style",
     "CPU": "CPU",
     "Diese Taste lässt sich nicht belegen": "This key can't be bound",

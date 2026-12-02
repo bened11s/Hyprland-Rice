@@ -2,6 +2,7 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth as QB
 import Quickshell.Io
 import Quickshell.Services.UPower
 
@@ -26,6 +27,12 @@ import qs.modules.services.config
 // isPresent), sind aber einfache Objekte – neu je Abfrage, jede Minute.
 // upowerd zeichnet sie nicht auf, deshalb schreibt Power ihren Verlauf selbst
 // (~/.local/state/dynamic-island/battery-history, Format wie upowerd).
+//
+// Bluetooth-Kopfhoerer fehlten hier bisher ganz: UPower listet sie nicht.
+// BlueZ' Battery1 wird jetzt uebernommen (viele In-Ears melden dort ihren
+// Stand). AirPods/Beats liefern dort gar nichts; fuer sie fragt
+// aap_battery.py Apples Zubehoer-Protokoll ab und liefert Links, Rechts und
+// Case einzeln.
 //
 // Warnungen (battery.warnLow/warnCritical) und die Meldung "voll geladen"
 // gelten fuer alle Geraete, einmal je Entladung bzw. Ladung.
@@ -58,8 +65,8 @@ Singleton {
         // Zusatzquellen, ausser UPower kennt das Geraet schon (Handy per
         // Bluetooth und KDE Connect zugleich)
         const known = out.map(d => d.model);
-        for (const e of root.extraBatteries)
-            if (!known.includes(e.model))
+        for (const e of root.allExtras)
+            if (e?.model && !known.includes(e.model))
                 out.push(e);
 
         out.sort((a, b) => a.percentage - b.percentage);   // schwaechster zuerst
@@ -170,12 +177,198 @@ Singleton {
         return UPowerDeviceType.toString(device?.type ?? UPowerDeviceType.Unknown);
     }
 
+    // ---- Bluetooth-Kopfhoerer ----
+    //
+    // BlueZ' Battery1 deckt viele In-Ears ab (die tauchen in UPower nicht
+    // auf). AirPods und Beats melden dort nichts; fuer sie holt
+    // aap_battery.py den Stand von linkem/rechtem Hoerer und Case ueber
+    // Apples AAP. Das Skript laeuft nur, solange ein Audio-Geraet verbunden
+    // ist, und prueft selbst, ob es ein Apple-Geraet ist.
+    readonly property var bluetoothDevices: QB.Bluetooth?.devices?.values ?? []
+    readonly property var bluetoothAudioDevices: root.bluetoothDevices.filter(d => d?.connected && root.isAudioDevice(d))
+    // { "AA:BB:…": { left: { level, charging, stale }, right: …, case: … } }
+    property var aapBatteries: ({})
+    // Wann zuletzt eine Antwort vom Helfer kam (ms seit Epoch) – fuer die
+    // Diagnose und damit die Oberflaeche merkt, wenn nichts mehr kommt.
+    property double aapUpdatedAt: 0
+    readonly property var aapArgs: root.bluetoothAudioDevices.map(d => `${d.address}|${d.dbusPath}`)
+
+    function isAudioDevice(device: var): bool {
+        const icon = (device?.icon ?? "").toLowerCase();
+        return icon.includes("audio") || icon.includes("head") || icon.includes("speaker")
+            || /airpods|beats|buds|headset|kopfh|earbud/.test(root.bluetoothName(device).toLowerCase());
+    }
+
+    function bluetoothName(device: var): string {
+        return device?.name || device?.deviceName || device?.address || "";
+    }
+
+    function bluetoothType(device: var): int {
+        const icon = (device?.icon ?? "").toLowerCase();
+        if (icon.includes("headset") || icon.includes("head"))
+            return UPowerDeviceType.Headset;
+        if (icon.includes("audio") || icon.includes("speaker"))
+            return UPowerDeviceType.Speakers;
+        if (icon.includes("mouse"))
+            return UPowerDeviceType.Mouse;
+        if (icon.includes("keyboard"))
+            return UPowerDeviceType.Keyboard;
+        if (icon.includes("game") || icon.includes("joystick"))
+            return UPowerDeviceType.GamingInput;
+        return UPowerDeviceType.Battery;
+    }
+
+    // Fertige Akku-Objekte fuer die Uebersicht. Bei AAP-Geraeten ersetzt der
+    // genaue Stand (L/R/Case) den einzelnen BlueZ-Wert.
+    readonly property var bluetoothBatteries: {
+        const out = [];
+        for (const d of root.bluetoothDevices) {
+            if (!d?.connected)
+                continue;
+            const name = root.bluetoothName(d);
+            if (name === "")
+                continue;
+            const aap = root.aapBatteries[d.address];
+            if (aap) {
+                for (const part of ["left", "right", "case"]) {
+                    const info = aap[part];
+                    if (!info || info.level < 0)
+                        continue;
+                    const label = part === "left" ? "L" : part === "right" ? "R" : "Case";
+                    out.push(root.extra(`aap:${d.address}:${part}`, `${name} · ${label}`,
+                        UPowerDeviceType.Headphones, info.level,
+                        info.charging ? (info.level >= 100 ? UPowerDeviceState.FullyCharged : UPowerDeviceState.Charging)
+                                      : UPowerDeviceState.Discharging));
+                    out[out.length - 1].part = part;
+                    out[out.length - 1].stale = info.stale;
+                }
+                continue;
+            }
+            if (!d.batteryAvailable || !(d.battery >= 0))
+                continue;
+            out.push(root.extra(`bluez:${d.address}`, name, root.bluetoothType(d),
+                Math.round(d.battery * 100), UPowerDeviceState.Discharging));
+        }
+        return out;
+    }
+
+    // Eine dauerhafte AAP-Verbindung statt Polling: die Hoerer melden ihren
+    // Stand selbst (rund jede Minute bzw. sofort bei Zustandswechsel). Der
+    // Helfer laeuft, solange ein Audio-Geraet verbunden ist; aendert sich die
+    // Geraeteliste, wird er mit den neuen Adressen neu gestartet.
+    readonly property string aapSignature: root.aapArgs.join("|")
+    property var aapCommand: []
+    property bool aapSkipped: false   // kein Apple-Geraet unter den Verbundenen
+    property bool aapPending: bool    // Neustart wartet auf das Ende des alten Prozesses
+
+    onAapSignatureChanged: {
+        root.aapSkipped = false;
+        aapRestart.restart();
+    }
+
+    Timer {
+        id: aapRestart
+
+        interval: 600
+        onTriggered: root.restartAap()
+    }
+
+    Timer {
+        id: aapRetry
+
+        interval: 10000
+        onTriggered: root.startAap()
+    }
+
+    function startAap(): void {
+        if (aapPoll.running || root.aapSkipped || root.aapArgs.length === 0)
+            return;
+        root.aapCommand = ["python3", "-I", Quickshell.shellPath("modules/services/bluetooth/aap_battery.py"), "--follow"]
+            .concat(root.aapArgs);
+        root.aapPending = false;
+        aapPoll.running = true;
+    }
+
+    function restartAap(): void {
+        if (root.aapArgs.length === 0) {
+            root.aapPending = false;
+            aapPoll.running = false;
+            return;
+        }
+        if (aapPoll.running) {
+            root.aapPending = true;
+            aapPoll.running = false;
+        } else {
+            root.startAap();
+        }
+    }
+
+    function handleAapLine(line: string): void {
+        let data;
+        try {
+            data = JSON.parse(line);
+        } catch (error) {
+            console.warn("AirPods-Akku: ungültige Zeile", line);
+            return;
+        }
+        const next = Object.assign({}, root.aapBatteries);
+        let changed = false;
+        for (const address in data) {
+            if (JSON.stringify(next[address]) !== JSON.stringify(data[address])) {
+                next[address] = data[address];
+                changed = true;
+            }
+        }
+        // Die Meldung kommt alle 10 s; nur bei echten Aenderungen die
+        // Oberflaeche neu binden, aber den Herzschlag immer mitnehmen.
+        if (changed)
+            root.aapBatteries = next;
+        root.aapUpdatedAt = Date.now();
+    }
+
+    Process {
+        id: aapPoll
+
+        command: root.aapCommand
+
+        stdout: SplitParser {
+            onRead: line => root.handleAapLine(line)
+        }
+        stderr: SplitParser {
+            onRead: line => console.warn("AirPods-Akku:", line)
+        }
+        onExited: (code, status) => {
+            // 3 = kein Apple-Geraet; erst bei geaenderter Geraeteliste neu
+            // versuchen, sonst startet der Helfer endlos neu.
+            if (code === 3) {
+                root.aapSkipped = true;
+                return;
+            }
+            if (code !== 0 && code !== 143 && code !== 130)
+                console.warn("AirPods-Akku: Helfer beendet mit Code", code);
+            if (root.aapPending) {
+                root.aapPending = false;
+                root.startAap();
+            } else if (root.aapArgs.length > 0 && !root.aapSkipped) {
+                aapRetry.restart();
+            }
+        }
+    }
+
     // ---- Zusatzquellen (KDE Connect, novabase) ----
     property var extraBatteries: []
+    // Alle Quellen ausserhalb von UPower – auch fuer Verlauf und Einstellungen
+    readonly property var allExtras: (root.extraBatteries ?? []).concat(root.bluetoothBatteries ?? []).filter(Boolean)
     readonly property bool extrasWanted: Config.battery.kdeconnect || Config.battery.novabase
     readonly property string novabaseCli: Quickshell.env("HOME") + "/projects/novabase/target/release/novabase"
 
     onExtrasWantedChanged: if (!root.extrasWanted) root.extraBatteries = []
+    onExtraBatteriesChanged: root.recordExtras(root.allExtras)
+    onBluetoothBatteriesChanged: {
+        for (const d of root.bluetoothBatteries ?? [])
+            root.checkWarnings(d);
+        root.recordExtras(root.allExtras);
+    }
 
     Timer {
         interval: 60000
@@ -259,7 +452,6 @@ Singleton {
                 }
             }
         }
-        root.recordExtras(out);
         for (const d of out)
             root.checkWarnings(d);
         return out;
@@ -279,9 +471,13 @@ Singleton {
     }
 
     function recordExtras(list: var): void {
+        if (!list || !Array.isArray(list))
+            return;
         const now = Math.floor(Date.now() / 1000);
         const seen = {};
         for (const d of list) {
+            if (!d?.nativePath || !d.model)
+                continue;
             const v = Math.round(d.percentage * 100);
             const state = root.stateName(d.state);
             const last = root.recorded[d.nativePath];
@@ -393,5 +589,23 @@ Singleton {
 
     function setProfile(value: int): void {
         PowerProfiles.profile = value;
+    }
+
+    // Kurzdiagnose fuer Skripte/Tests (nicht Teil der Oberflaeche)
+    IpcHandler {
+        target: "power"
+
+        function batteries(): string {
+            return JSON.stringify({
+                system: root.hasSystemBattery ? { name: root.systemDevice?.model ?? "", percent: root.percent } : null,
+                extras: root.allExtras.map(d => ({ model: d.model, percent: Math.round(d.percentage * 100),
+                    part: d.part ?? "", state: d.state, stale: d.stale ?? false })),
+                bluetooth: root.bluetoothBatteries.map(d => ({ model: d.model, percent: Math.round(d.percentage * 100),
+                    part: d.part ?? "", state: d.state, stale: d.stale ?? false })),
+                aap: root.aapBatteries,
+                updated: root.aapUpdatedAt,
+                age: root.aapUpdatedAt > 0 ? Math.round((Date.now() - root.aapUpdatedAt) / 1000) : -1
+            });
+        }
     }
 }
