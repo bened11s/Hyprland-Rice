@@ -1,13 +1,15 @@
 {
   "format": 1,
-  "enabled": {},
+  "enabled": {
+    "kdeconnect": false
+  },
   "settings": {
     "terminal": {
       "folderLooks": true,
       "theme": true
     },
     "desktop": {
-      "hidden": true
+      "hidden": false
     },
     "wallhaven": {
       "sorting": "top"

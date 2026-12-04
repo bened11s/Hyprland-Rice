@@ -2846,7 +2846,7 @@
         "type": "clock",
         "x": 0.075,
         "y": 0.45,
-        "size": 1.0,
+        "size": 1,
         "monitor": "*",
         "opts": {
           "style": "gestapelt",
@@ -3101,7 +3101,7 @@
         "type": "clock",
         "x": 0.875,
         "y": 0.3,
-        "size": 1.0,
+        "size": 1,
         "monitor": "*",
         "opts": {
           "style": "sperrbildschirm",
@@ -3274,6 +3274,38 @@
           "place": true,
           "color": "#1e2a38",
           "accent": "#c0392b"
+        }
+      }
+    ],
+    "Wallhaven/wallhaven-jer9yp.jpg": [
+      {
+        "id": "wmx57tjszif",
+        "type": "nowplaying",
+        "x": 0.0409,
+        "y": 0.0961,
+        "size": 0.779,
+        "monitor": "DVI-I-2",
+        "opts": {
+          "style": "cover",
+          "progress": true,
+          "tint": false,
+          "idle": "ausblenden",
+          "color": "hell"
+        }
+      },
+      {
+        "id": "wmx57txbb74",
+        "type": "system",
+        "x": 0.9278,
+        "y": 0.0802,
+        "size": 1,
+        "monitor": "DVI-I-2",
+        "opts": {
+          "style": "ringe",
+          "gpu": true,
+          "temps": true,
+          "disk": false,
+          "color": "hell"
         }
       }
     ]

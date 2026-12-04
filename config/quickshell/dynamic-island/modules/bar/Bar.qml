@@ -196,6 +196,9 @@ Variants {
                 item: pills.item?.notifications ?? null   // aufgeklappte Benachrichtigungs-Karte
             }
             Region {
+                item: toast.visible ? toast : null        // Benachrichtigungs-Toast unter der Notch
+            }
+            Region {
                 item: pills.item?.stats ?? null           // aufgeklappte System-Karte
             }
         }
@@ -411,6 +414,20 @@ Variants {
                 borderColor: bar.borderColor   // Quelle: eine Ebene weiter oben definiert
                 cardRadius: bar.cardRadius     // dito – teilt sich den Wert mit dem Selektor
                 hostScreen: bar.modelData      // der Bildschirm dieser Leiste
+            }
+
+            /* Neue Nachricht im Notch-Layout: die Karte waechst unter der
+               Notch heraus. Dort gibt es keine Benachrichtigungs-Pille – ohne
+               sie waere der Toast unsichtbar (frueher sprang mako ein). */
+            NotchToast {
+                id: toast
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: notch.y + notch.height + 8
+                // Beim Aufklappen (Hover, Untermenue, Launcher) Platz machen
+                // und nur auf dem Monitor, auf dem man gerade arbeitet
+                allowed: bar.notchMode && !notch.open
+                         && Hyprland.focusedMonitor?.name === bar.modelData.name
             }
 
             // Beide Nachbarn hängen an der Bildschirmmitte plus der halben
