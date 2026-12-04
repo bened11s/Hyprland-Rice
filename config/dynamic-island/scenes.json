@@ -3308,6 +3308,66 @@
           "color": "hell"
         }
       }
+    ],
+    "Wallhaven/wallhaven-1kzmx9.jpg": [
+      {
+        "id": "wclo400k",
+        "type": "clock",
+        "x": 0.1,
+        "y": 0.2,
+        "size": 1.15,
+        "monitor": "*",
+        "opts": {
+          "style": "gestapelt",
+          "date": true,
+          "color": "#ffffff",
+          "accent": "#e8462a"
+        }
+      },
+      {
+        "id": "wwea401k",
+        "type": "weather",
+        "x": 0.1,
+        "y": 0.335,
+        "size": 0.85,
+        "monitor": "*",
+        "opts": {
+          "style": "kompakt",
+          "details": true,
+          "place": true,
+          "color": "#ffffff",
+          "accent": "#e8462a"
+        }
+      },
+      {
+        "id": "wvis402k",
+        "type": "visualizer",
+        "x": 0.12,
+        "y": 0.78,
+        "size": 0.75,
+        "monitor": "*",
+        "opts": {
+          "style": "kapseln",
+          "bars": 24,
+          "idle": "ausblenden",
+          "color": "#ffffff",
+          "accent": "#e8462a"
+        }
+      },
+      {
+        "id": "wlyr403k",
+        "type": "lyrics",
+        "x": 0.12,
+        "y": 0.855,
+        "size": 0.75,
+        "monitor": "*",
+        "opts": {
+          "lines": 3,
+          "align": "links",
+          "color": "#ffffff",
+          "accent": "#e8462a"
+        }
+      }
     ]
   }
 }

@@ -88,7 +88,7 @@ Spalten fluchten.
 
 ## Arbeitsweise
 
-- In einem Git-Worktree arbeiten (`git worktree add -b … ~/Projekte/…`), nicht
+- In einem Git-Worktree arbeiten (`git worktree add -b … ~/projects/…`), nicht
   live in `~/.config` – jede gespeicherte Datei lädt die Shell neu.
 - Neue QML-Dateien/Ordner: nach dem Merge `dynamic-island shell -k; dynamic-island shell -d`.
 - Neue Inline-`component X:` mit Zugriff auf ids der Datei scheitern in der

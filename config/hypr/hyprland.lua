@@ -9,7 +9,6 @@
 --
 -- simple    = diese Rice: eine schlanke Datei mit den wichtigsten Einstellungen,
 --             Shell dynamic-island (die Notch). Standard.
--- shell2    = dieselbe schlanke Basis, aber mit der neuen Shell shell2
 -- caelestia = volle Config + Caelestia-Quickshell-Shell (Bar, Notifications, Wallpaper).
 --             Unabhaengig von simple; dient nur noch als Notnagel, wenn simple kaputt ist.
 --

@@ -4,7 +4,7 @@
 # verwaltet dabei die zum Profil gehoerende Quickshell-Shell.
 #
 # Keybind zum Umschalten: CTRL + SUPER + SHIFT + P — geht der Reihe nach durch
-# PROFILE_ORDER unten, aktuell simple -> shell2 -> caelestia -> simple.
+# PROFILE_ORDER unten, aktuell simple -> caelestia -> simple.
 
 set -uo pipefail
 
@@ -28,7 +28,6 @@ DEFAULT_PROFILE="simple"
 ################################################################################
 declare -A PROFILE_SHELL=(
     [simple]="dynamic-island"
-    [shell2]="shell2"
     [caelestia]="caelestia"
 )
 
@@ -36,11 +35,11 @@ declare -A PROFILE_SHELL=(
 # Array hat keine feste Reihenfolge, darum hier noch einmal als Liste — und
 # sie entscheidet zugleich, welche Namen als Argument gelten. Ein neues Profil
 # braucht drei Dinge: profiles/<name>.lua, einen Eintrag oben und einen hier.
-PROFILE_ORDER=(simple)
+PROFILE_ORDER=(simple caelestia)
 
 # Startbefehl je Shell (Schluessel = Shell-Name aus PROFILE_SHELL, nicht der
-# Profilname). Ohne Eintrag wird `qs -c <name> -n -d` benutzt — shell2 laeuft
-# genau so, ohne eigenen CLI-Wrapper. dynamic-island muss ueber die CLI starten,
+# Profilname). Ohne Eintrag wird `qs -c <name> -n -d` benutzt.
+# dynamic-island muss ueber die CLI starten,
 # sonst fehlt die MALLOC-Env (shell.py SHELL_ENV).
 declare -A SHELL_START=(
     [caelestia]="caelestia shell -d"
@@ -65,7 +64,6 @@ hypr-profile — Hyprland-Profil umschalten (Keybind: CTRL + SUPER + SHIFT + P)
 
   hypr-profile                zum naechsten Profil weiterschalten (toggle)
   hypr-profile simple         schlanke Config + Shell dynamic-island (Standard)
-  hypr-profile shell2         schlanke Config + Shell shell2 (im Aufbau)
   hypr-profile caelestia      volle Config + Caelestia-Shell
   hypr-profile status         Profil und Shell-Zustand anzeigen
 
