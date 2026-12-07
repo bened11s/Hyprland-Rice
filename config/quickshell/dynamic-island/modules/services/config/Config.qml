@@ -325,7 +325,7 @@ Singleton {
         "appearance.font": {
             group: "Oberfläche",
             title: "Schriftart",
-            options: ["Rubik", "Inter", "SF Pro", "SF Pro Rounded", "Adwaita Sans", "Open Sans", "Fira Sans", "Noto Sans", "Cantarell"]
+            options: ["Rubik", "Inter", "SF Pro", "SF Pro Rounded", "Adwaita Sans", "Open Sans", "Fira Sans", "Noto Sans", "Cantarell", "Minecraft"]
         },
         // Nachschwingen der Pillen beim Aufklappen (siehe Appearance.qml)
         "appearance.bounce": {

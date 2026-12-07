@@ -426,6 +426,24 @@ check_deps() {
         warn "Material Symbols nicht gefunden — die Bar zeigt sonst leere Kaestchen"
         missing+=(ttf-material-symbols-variable-git)
     fi
+    # Minecraft-Schrift aus dem Repo (fuer die Schriftauswahl von Shell und
+    # Spotify-Theme). Liegt unter ~/.local/share, braucht also kein sudo.
+    if fc-list : family 2>/dev/null | grep -i "Minecraft" >/dev/null; then
+        ok "Schrift: Minecraft"
+    else
+        step "Installiere Schrift: Minecraft"
+        local mcfont="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/minecraft"
+        if mkdir -p "$mcfont" \
+           && cp "$REPO_DIR/config/fonts/minecraft/Minecraft.otf" \
+                 "$REPO_DIR/config/fonts/minecraft/Minecraft-Bold.otf" \
+                 "$REPO_DIR/config/fonts/minecraft/LICENSE" "$mcfont/" \
+           && fc-cache -f "$mcfont" >/dev/null 2>&1; then
+            ok "Schrift: Minecraft"
+        else
+            warn "Minecraft-Schrift konnte nicht installiert werden"
+        fi
+    fi
+
     # Voreingestellte Schrift der Shell; fehlt sie, nimmt Qt die Systemschrift.
     if fc-list : family 2>/dev/null | grep -i "Rubik" >/dev/null; then  # kein -q: pipefail + SIGPIPE
         ok "Schrift: Rubik"

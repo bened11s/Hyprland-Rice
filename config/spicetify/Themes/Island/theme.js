@@ -25,7 +25,7 @@
   const FONT_KEY = "island:font";
   const FONT_CHOICES = [
     "Rubik", "Inter", "SF Pro", "SF Pro Rounded", "Adwaita Sans",
-    "Open Sans", "Fira Sans", "Noto Sans", "Cantarell",
+    "Open Sans", "Fira Sans", "Noto Sans", "Cantarell", "Minecraft",
   ];
   function fontAvailable(name) {
     const ctx = document.createElement("canvas").getContext("2d");
