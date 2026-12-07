@@ -20,11 +20,50 @@
   // --- Schrift ----------------------------------------------------------------
   // Spotify setzt --encore-*-font-stack in einem @layer mit !important; das
   // schlaegt jede Regel aus user.css. Nur ein Inline-Style mit !important gewinnt.
-  const body = '"Rubik", "Inter Variable", "Inter", "Noto Sans", sans-serif';
-  const title = '"Rubik", "Inter Display", "Inter", sans-serif';
-  root.style.setProperty("--encore-body-font-stack", body, "important");
-  root.style.setProperty("--encore-title-font-stack", title, "important");
-  root.style.setProperty("--encore-variable-font-stack", title, "important");
+  // Die Auswahl sitzt im Profilmenue (dort auch der Fokus-Modus) und wird in
+  // LocalStorage gemerkt. Nicht installierte Schriften tauchen nicht auf.
+  const FONT_KEY = "island:font";
+  const FONT_CHOICES = [
+    "Rubik", "Inter", "SF Pro", "SF Pro Rounded", "Adwaita Sans",
+    "Open Sans", "Fira Sans", "Noto Sans", "Cantarell",
+  ];
+  function fontAvailable(name) {
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return true;
+    const probe = "mmmmmmmmmmlli1|MW@#";
+    ctx.font = "48px monospace";
+    const base = ctx.measureText(probe).width;
+    ctx.font = `48px "${name}", monospace`;
+    return ctx.measureText(probe).width !== base;
+  }
+  function fontStack(name) {
+    if (name === "System") return "system-ui, -apple-system, 'Segoe UI', sans-serif";
+    return `"${name}", "Inter Variable", "Inter", "Noto Sans", sans-serif`;
+  }
+  function applyFont(name) {
+    const stack = fontStack(name);
+    root.style.setProperty("--encore-body-font-stack", stack, "important");
+    root.style.setProperty("--encore-title-font-stack", stack, "important");
+    root.style.setProperty("--encore-variable-font-stack", stack, "important");
+  }
+  const fontOptions = ["System", ...FONT_CHOICES.filter(fontAvailable)];
+  const storedFont = Spicetify.LocalStorage.get(FONT_KEY);
+  let currentFont = fontOptions.includes(storedFont) ? storedFont
+    : fontOptions.includes("Rubik") ? "Rubik" : "System";
+  applyFont(currentFont);
+
+  if (Spicetify.Menu && Spicetify.Menu.SubMenu) {
+    const fontItems = fontOptions.map((name) => {
+      const item = new Spicetify.Menu.Item(name, name === currentFont, () => {
+        currentFont = name;
+        Spicetify.LocalStorage.set(FONT_KEY, name);
+        applyFont(name);
+        fontItems.forEach((other) => other.setState(other === item));
+      });
+      return item;
+    });
+    new Spicetify.Menu.SubMenu("Schriftart", fontItems).register();
+  }
 
   function toHttp(raw) {
     if (!raw) return "";
