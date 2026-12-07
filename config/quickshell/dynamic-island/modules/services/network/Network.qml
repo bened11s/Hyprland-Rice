@@ -135,18 +135,24 @@ Singleton {
                  on ? I18n.tr("WLAN wird eingeschaltet…") : I18n.tr("WLAN wird ausgeschaltet…"), "", "radio");
     }
 
-    // Passwort ohne Prozessliste: nmcli liest es aus stdin bzw. aus einer
-    // temporaeren passwd-file; in argv steht es nie, `ps` zeigt es also nicht.
-    // Die Umgebung eines Prozesses ist nur fuer dieselbe UID lesbar.
+    // Passwort ohne Prozessliste: nmcli liest es aus stdin; in argv steht es
+    // nie, `ps` zeigt es also nicht. Die Umgebung eines Prozesses ist nur fuer
+    // dieselbe UID lesbar.
     function pskEdit(selector: string, value: string): var {
         return ["sh", "-c",
             'printf "set 802-11-wireless-security.key-mgmt wpa-psk\\nset 802-11-wireless-security.psk %s\\nsave\\nquit\\n" "$PSK" | nmcli connection edit ' + selector + ' "$1" >/dev/null',
             "nmcli-psk", value];
     }
 
+    // Neues WLAN mit Passwort. `device wifi connect` kennt kein passwd-file
+    // (nur `connection up`), deshalb: Profil ohne Secret anlegen, PSK per
+    // stdin in den Editor schreiben, dann aktivieren.
     function pskConnect(ssid: string): var {
         return ["sh", "-c",
-            'f=$(mktemp) || exit 1; printf "802-11-wireless-security.psk:%s\\n" "$PSK" > "$f"; nmcli device wifi connect "$1" passwd-file "$f"; rc=$?; rm -f "$f"; exit $rc',
+            'nmcli connection add type wifi con-name "$1" ssid "$1" >/dev/null || exit 1; '
+            + 'u=$(nmcli -g connection.uuid connection show "$1") || exit 1; '
+            + 'printf "set 802-11-wireless-security.key-mgmt wpa-psk\\nset 802-11-wireless-security.psk %s\\nsave\\nquit\\n" "$PSK" | nmcli connection edit uuid "$u" >/dev/null || { nmcli connection delete uuid "$u" >/dev/null; exit 1; }; '
+            + 'nmcli connection up uuid "$u"',
             "nmcli-psk", ssid];
     }
 
