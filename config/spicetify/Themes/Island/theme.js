@@ -31,10 +31,18 @@
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx) return true;
     const probe = "mmmmmmmmmmlli1|MW@#";
-    ctx.font = "48px monospace";
-    const base = ctx.measureText(probe).width;
-    ctx.font = `48px "${name}", monospace`;
-    return ctx.measureText(probe).width !== base;
+    const width = (family) => {
+      ctx.font = `48px ${family}`;
+      return ctx.measureText(probe).width;
+    };
+    // Fehlende Schriften fallen ueber fontconfig auf die Systemschrift
+    // zurueck (hier Minecraft). Ein Vergleich mit monospace wuerde sie
+    // deshalb faelschlich als vorhanden melden. Der Vergleich mit einem
+    // absichtlich unbekannten Namen erkennt genau diesen Rueckfall.
+    const missing = width('"__island_missing_font__", monospace');
+    const actual = width(`"${name}", monospace`);
+    if (name === "Minecraft") return actual !== width("monospace");
+    return actual !== missing;
   }
   function fontStack(name) {
     if (name === "System") return "system-ui, -apple-system, 'Segoe UI', sans-serif";

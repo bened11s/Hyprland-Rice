@@ -82,9 +82,11 @@ Item {
             return [];
         const installed = row.isFont ? Qt.fontFamilies() : null;
         const list = row.entry.options.filter(o => !installed || installed.includes(o));
-        // Von Hand eingetragener Wert, der nicht in der Liste steht: trotzdem zeigen
+        // Von Hand eingetragener Wert, der nicht in der Liste steht: trotzdem zeigen.
+        // Bei Schriften nicht: ein fehlender Name wuerde nur auf die
+        // Systemschrift zurueckfallen und die Auswahl damit wirkungslos wirken.
         const current = String(row.entry.value ?? "");
-        if (current !== "" && !list.includes(current))
+        if (!row.isFont && current !== "" && !list.includes(current))
             list.unshift(current);
         return list;
     }
