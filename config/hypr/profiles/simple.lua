@@ -286,7 +286,7 @@ hl.window_rule({
 hl.window_rule({ match = { class = "steam", title = "Steam" }, workspace = "special:steam" })
 hl.window_rule({ match = { class = "btop" }, workspace = "special:sysmon" })
 hl.window_rule({
-	match = { class = "feishin|Spotify|Supersonic|Cider|com.github.th_ch.youtube_music|Plexamp" },
+	match = { class = "feishin|[Ss]potify|Supersonic|Cider|com.github.th_ch.youtube_music|Plexamp" },
 	workspace = "special:music",
 })
 hl.window_rule({ match = { class = "discord|equibop|vesktop|whatsapp" }, workspace = "special:communication" })
@@ -512,12 +512,12 @@ bind("SUPER + S", hl.dsp.exec_cmd("dynamic-island toggle specialws"), desc("Scra
 bind(
 	"SUPER + M",
 	hl.dsp.exec_cmd([[
-		if hyprctl -j clients | grep -q '"class": *"Spotify"'; then
+		if hyprctl -j clients | grep -qi '"class": *"spotify"'; then
 			hyprctl dispatch 'hl.dsp.workspace.toggle_special("music")'
 		else
 			spotify-launcher >/dev/null 2>&1 &
 			for i in $(seq 1 30); do
-				hyprctl -j clients | grep -q '"class": *"Spotify"' && break
+				hyprctl -j clients | grep -qi '"class": *"spotify"' && break
 				sleep 0.5
 			done
 			hyprctl dispatch 'hl.dsp.focus({ workspace = "special:music" })'

@@ -19,8 +19,6 @@
         "music": {
             "spotify": {
                 "command": [
-                    "env",
-                    "WAYLAND_DISPLAY=",
                     "spicetify",
                     "watch",
                     "-s"
