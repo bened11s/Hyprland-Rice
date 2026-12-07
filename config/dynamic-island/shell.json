@@ -5,12 +5,12 @@
     "appearance": {
         "bounce": "mittel",
         "clock": "24h",
-        "font": "SF Pro",
+        "font": "Minecraft",
         "language": "de",
         "layout": "notch",
         "opacity": 1,
         "radius": 20,
-        "shadow": true,
+        "shadow": false,
         "speed": 1,
         "transparency": 0
     },

@@ -48,7 +48,10 @@
   }
   const fontOptions = ["System", ...FONT_CHOICES.filter(fontAvailable)];
   const storedFont = Spicetify.LocalStorage.get(FONT_KEY);
+  // Ohne gespeicherte Wahl die Systemschrift des Rices: Minecraft. Wer eine
+  // andere Schrift klickt, bekommt sie ueber island:font weiterhin gemerkt.
   let currentFont = fontOptions.includes(storedFont) ? storedFont
+    : fontOptions.includes("Minecraft") ? "Minecraft"
     : fontOptions.includes("Rubik") ? "Rubik" : "System";
   applyFont(currentFont);
 
