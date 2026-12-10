@@ -25,6 +25,7 @@ Rectangle {
     property color foreground: Colors.fgPrimary
     property bool detailsAvailable: false
     property bool iconClickable: false
+    property bool keyboardFocused: false
 
     signal adjusted(real value)
     signal detailsRequested()
@@ -40,6 +41,8 @@ Rectangle {
     implicitHeight: 60
     radius: Math.min(height / 2, 20)
     color: Colors.alpha(Colors.fgSurface, 0.08)
+    border.width: root.keyboardFocused ? 2 : 0
+    border.color: Colors.primary
     clip: true
 
     function adjustAt(x: real): void {

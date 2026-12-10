@@ -259,7 +259,7 @@ Singleton {
     readonly property string aapSignature: root.aapArgs.join("|")
     property var aapCommand: []
     property bool aapSkipped: false   // kein Apple-Geraet unter den Verbundenen
-    property bool aapPending: bool    // Neustart wartet auf das Ende des alten Prozesses
+    property bool aapPending: false   // Neustart wartet auf das Ende des alten Prozesses
 
     onAapSignatureChanged: {
         root.aapSkipped = false;

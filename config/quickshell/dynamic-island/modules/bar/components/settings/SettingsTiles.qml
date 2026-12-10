@@ -104,6 +104,7 @@ ColumnLayout {
         target: root.edit
 
         function onEditingChanged(): void {
+            root.updateKeyboardFocus();
             if (!root.edit.editing)
                 return;
             root.closeMenus();
@@ -162,6 +163,14 @@ ColumnLayout {
     readonly property bool menuOver: root.sleepMenuOpen && root.sleepMenuHovered
         || root.vpnMenuOpen && root.vpnMenuHovered
         || root.powerMenuOpen && root.powerMenuHovered
+
+    // Tastaturfokus im Raster (ID der markierten Kachel). Der Ring erscheint
+    // erst, sobald eine Pfeiltaste benutzt wurde – Mausnutzer bleiben unberuehrt.
+    property string focusedTile: ""
+    property bool keyboardNav: false
+    // Geladene Kachel-Items nach ID (fuer die Tastatur-Aktivierung von
+    // Plugin-Kacheln). Kein Binding, wird nur beim Ausloesen gelesen.
+    property var slotItems: ({})
 
 
     // Kachel-ID -> Component (siehe QuickLayout.tiles fuer die IDs)
@@ -226,6 +235,191 @@ ColumnLayout {
         root.sleepMenuOpen = false;
         root.vpnMenuOpen = false;
         root.powerMenuOpen = false;
+    }
+
+    // ---------- Tastatur ----------
+    // Alle Kacheln in Reihenfolge (Luecken raus), mit Reihe/Spalte fuer die
+    // 2D-Navigation. Bewusst aus QuickLayout.rows statt aus den Loadern: die
+    // Spalten sind dort schon berechnet.
+    function focusables(): var {
+        const out = [];
+        const rows = QuickLayout.rows;
+        for (let r = 0; r < rows.length; r++) {
+            const cols = QuickLayout.columnsOf(rows[r]);
+            for (let i = 0; i < rows[r].length; i++) {
+                const t = rows[r][i];
+                if (t.id === QuickLayout.gap)
+                    continue;
+                out.push({ id: t.id, row: r, index: i, col: cols[i], span: t.span });
+            }
+        }
+        return out;
+    }
+
+    function focusCurrent(): void {
+        const all = root.focusables();
+        if (all.length === 0) {
+            root.focusedTile = "";
+            return;
+        }
+        if (!all.some(t => t.id === root.focusedTile))
+            root.focusedTile = all[0].id;
+    }
+
+    function moveFocus(dx: int, dy: int): void {
+        const all = root.focusables();
+        if (all.length === 0)
+            return;
+        let cur = all.find(t => t.id === root.focusedTile);
+        if (!cur) {
+            root.focusedTile = all[0].id;
+            return;
+        }
+
+        if (dx !== 0) {
+            const row = all.filter(t => t.row === cur.row);
+            const pos = row.findIndex(t => t.id === cur.id);
+            const next = row[pos + dx];
+            if (next)
+                root.focusedTile = next.id;
+            return;
+        }
+
+        if (dy !== 0) {
+            const center = cur.col + cur.span / 2;
+            const rows = [...new Set(all.map(t => t.row))].sort((a, b) => a - b);
+            const nextRow = rows[rows.indexOf(cur.row) + dy];
+            if (nextRow === undefined)
+                return;
+            let best = null;
+            let bestDist = Infinity;
+            for (const t of all.filter(t => t.row === nextRow)) {
+                const dist = Math.abs(t.col + t.span / 2 - center);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = t;
+                }
+            }
+            if (best)
+                root.focusedTile = best.id;
+        }
+    }
+
+    // Enter oeffnet die Unterseite bzw. das Dropdown, Leertaste schaltet den
+    // Zustand direkt (Wi-Fi/Bluetooth/No-Sleep/VPN). Bei den einfachen
+    // Kacheln ist beides dasselbe.
+    function activateTile(id: string, secondary: bool): void {
+        if (root.edit.editing || id === "")
+            return;
+        switch (id) {
+        case "wifi":
+            if (secondary) root.toggleWifi(); else root.openWifi();
+            return;
+        case "bluetooth":
+            if (secondary) root.toggleBt(); else root.openBluetooth();
+            return;
+        case "vpn":
+            if (secondary) Vpn.toggle(); else root.toggleMenu("vpn");
+            return;
+        case "nosleep":
+            if (secondary) root.toggleNoSleep(); else root.toggleMenu("sleep");
+            return;
+        case "gamemode": root.toggleGameMode(); return;
+        case "monitors": MonitorState.toggleOnFocused(); return;
+        case "airplane": Airplane.toggle(); return;
+        case "settings": SettingsState.toggleOnFocused(); return;
+        case "record": Recorder.toggle(); return;
+        case "screenshot": root.takeScreenshot(false, false); return;
+        case "dnd": Notifications.toggleDnd(); return;
+        case "lock": Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"]); return;
+        case "power": root.toggleMenu("power"); return;
+        case "volume":
+        case "mic": root.openAudio(); return;
+        case "brightness": return;
+        }
+
+        // Plugin-Kacheln: deren eigenes toggled(), sofern vorhanden
+        const item = root.slotItems[id];
+        if (item && item.toggled)
+            item.toggled();
+    }
+
+    // Ring auf der markierten Kachel. Die Kacheln selbst tragen ihn (eigene
+    // Kinder eines Loaders werden nicht mitgerendert), deshalb hier per
+    // Zuweisung an alle geladenen Kacheln.
+    function updateKeyboardFocus(): void {
+        for (const id in root.slotItems) {
+            const item = root.slotItems[id];
+            if (item && item.keyboardFocused !== undefined) {
+                item.keyboardFocused = root.keyboardNav && !root.edit.editing
+                                       && root.focusedTile === id;
+            }
+        }
+    }
+
+    onFocusedTileChanged: root.updateKeyboardFocus()
+    onKeyboardNavChanged: root.updateKeyboardFocus()
+
+    function handleKey(event): bool {
+        // Ein offenes Kachel-Menue hat Vorrang vor dem Raster
+        const menu = root.sleepMenuOpen ? root.sleepMenu
+                   : root.vpnMenuOpen ? root.vpnMenu
+                   : root.powerMenuOpen ? root.powerMenu
+                   : null;
+        if (menu) {
+            switch (event.key) {
+            case Qt.Key_Up: menu.move(-1); return true;
+            case Qt.Key_Down: menu.move(1); return true;
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+            case Qt.Key_Space: menu.activate(); return true;
+            case Qt.Key_Escape:
+            case Qt.Key_Left: root.closeMenus(); return true;
+            }
+            return true;
+        }
+
+        if (root.edit.editing)
+            return false;
+
+        switch (event.key) {
+        case Qt.Key_Left:
+            root.keyboardNav = true;
+            root.moveFocus(-1, 0);
+            return true;
+        case Qt.Key_Right:
+            root.keyboardNav = true;
+            root.moveFocus(1, 0);
+            return true;
+        case Qt.Key_Up:
+            root.keyboardNav = true;
+            root.moveFocus(0, -1);
+            return true;
+        case Qt.Key_Down:
+            root.keyboardNav = true;
+            root.moveFocus(0, 1);
+            return true;
+        case Qt.Key_Tab:
+            root.keyboardNav = true;
+            root.moveFocus(1, 0);
+            return true;
+        case Qt.Key_Backtab:
+            root.keyboardNav = true;
+            root.moveFocus(-1, 0);
+            return true;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            root.keyboardNav = true;
+            root.focusCurrent();
+            root.activateTile(root.focusedTile, false);
+            return true;
+        case Qt.Key_Space:
+            root.keyboardNav = true;
+            root.focusCurrent();
+            root.activateTile(root.focusedTile, true);
+            return true;
+        }
+        return false;
     }
 
     function toggleGameMode(): void {
@@ -349,6 +543,8 @@ ColumnLayout {
         property string title
         property string subtitle
         property bool active
+        // Tastaturfokus aus SettingsTiles (Ring)
+        property bool keyboardFocused: false
 
         // Farbe des aktiven Zustands. Standard ist die Themenfarbe; die
         // Aufnahme-Kachel setzt hier das feste Rot aus Colors.qml.
@@ -377,6 +573,8 @@ ColumnLayout {
         implicitHeight: 60
         radius: Math.min(height / 2, 20)
         color: tile.active ? tile.accent : Colors.alpha(Colors.fgSurface, 0.08)
+        border.width: tile.keyboardFocused ? 2 : 0
+        border.color: tile.active ? Colors.fgPrimary : Colors.primary
 
         Behavior on color {
             ColorAnimation { duration: 140 }
@@ -515,12 +713,15 @@ ColumnLayout {
 
         property string icon
         property bool active
+        property bool keyboardFocused: false
         signal toggled()
 
         implicitWidth: 54
         implicitHeight: 54
         radius: 27
         color: circle.active ? Colors.primary : Colors.alpha(Colors.fgSurface, 0.08)
+        border.width: circle.keyboardFocused ? 2 : 0
+        border.color: circle.active ? Colors.fgPrimary : Colors.primary
 
         Behavior on color {
             ColorAnimation { duration: 140 }
@@ -1293,6 +1494,11 @@ ColumnLayout {
                                 NumberAnimation { duration: 120 }
                             }
 
+                            // Tastatur-Markierung sitzt in der jeweiligen Kachel
+                            // (Tile/CircleToggle/LevelSlider/QuickTile): eigene
+                            // Kinder eines Loaders werden nicht mitgerendert.
+                            // Gesetzt wird sie in root.updateKeyboardFocus().
+
                             // Bearbeitungs-Schicht ueber der Kachel (nur eingebettet):
                             // langer Druck, Auswahl-Ring, Griff, Ziehen – und im Modus
                             // schluckt sie jede Eingabe, damit die Kachel nicht schaltet
@@ -1326,6 +1532,9 @@ ColumnLayout {
                                     slot.item.blocked = Qt.binding(() => root.menuOver);
                                 if (slot.pluginUrl !== "" && slot.item && "tileId" in slot.item)
                                     slot.item.tileId = slot.tileId.slice(slot.tileId.indexOf(".") + 1);
+                                if (slot.item)
+                                    root.slotItems[slot.tileId] = slot.item;
+                                Qt.callLater(root.updateKeyboardFocus);
                             }
                             onStatusChanged: {
                                 if (slot.status === Loader.Error) {

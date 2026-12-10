@@ -140,10 +140,15 @@ Variants {
         // wechselt (LauncherState).
         // Die Untermenues (Medien, Steuerung, ...) ebenfalls nicht – ausser es
         // wird in der Steuerung ein WLAN-Passwort oder eine PIN getippt.
+        // Seit der Tastaturbedienung halten auch die offene Steuerung und die
+        // aufgeklappte Settings-Karte den Fokus: nur dann erreichen Pfeile,
+        // Enter und Escape die Menues.
         WlrLayershell.keyboardFocus: notch.authOpen
                                      || notch.appsOpen || notch.wallpaperOpen || notch.themeOpen || notch.powerOpen
                                      || notch.keysOpen || notch.clipboardOpen || notch.pluginViewOpen
+                                     || notch.controlOpen
                                      || notch.controlTyping
+                                     || (bar.pillSettings?.expanded ?? false)
                                      || (bar.pillSettings?.typingPassword ?? false)
                                      || (bar.pillSettings?.typingPin ?? false)
                                      ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

@@ -56,6 +56,16 @@ Surface {
     readonly property bool typingPassword: wifiOpen && (wifi?.passwordSsid ?? "") !== ""
     readonly property bool typingPin: bluetoothOpen && (bluetooth?.pairingInputOpen ?? false)
 
+    // Tastatur: solange die Karte offen ist, haelt sie den Fokus. Die
+    // Unteransichten (WLAN-Liste, Kachelraster, Dropdowns) bekommen die
+    // Tasten ueber handleKey() – Pfeile, Enter und Escape funktionieren
+    // dadurch auch ohne Maus.
+    focus: settings.expanded || settings.wifiOpen || settings.bluetoothOpen || settings.audioOpen
+    Keys.onPressed: event => settings.handleKey(event)
+
+    Component.onCompleted: if (settings.expanded)
+        Qt.callLater(settings.forceActiveFocus)
+
     // Unterseiten: in der Pille erst beim Oeffnen gebaut (und nach dem
     // Ausblenden wieder weg). Eingebettet (Steuerungs-Untermenue) leben sie
     // mit, weil die Notch dort immer die groesste Ansicht reserviert –
@@ -66,6 +76,45 @@ Surface {
 
     function closeWifi(): void {
         settings.wifiOpen = false;
+    }
+
+    // Tasten der offenen Karte, in dieser Reihenfolge: Unteransicht,
+    // Kachel-Menue, Kachelraster. Nicht Verarbeitetes schliesst die Karte
+    // (Escape/links) – in der Notch das Untermenue, in der Pille die Karte.
+    function handleKey(event): void {
+        event.accepted = true;
+
+        if (settings.wifiOpen) {
+            if (settings.wifi && settings.wifi.handleKey(event))
+                return;
+            if (event.key === Qt.Key_Escape || event.key === Qt.Key_Left)
+                settings.wifiOpen = false;
+            return;
+        }
+
+        if (settings.bluetoothOpen) {
+            if (settings.bluetooth && settings.bluetooth.handleKey(event))
+                return;
+            if (event.key === Qt.Key_Escape || event.key === Qt.Key_Left)
+                settings.bluetoothOpen = false;
+            return;
+        }
+
+        if (settings.audioOpen) {
+            if (event.key === Qt.Key_Escape || event.key === Qt.Key_Left)
+                settings.audioOpen = false;
+            return;
+        }
+
+        if (tiles.handleKey(event))
+            return;
+
+        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Left) {
+            if (settings.embedded)
+                LauncherState.close();
+            else
+                settings.expanded = false;
+        }
     }
 
     onContainsMouseChanged: {
@@ -168,6 +217,33 @@ Surface {
         settings.showBrightness = false;
         settings.peek = false;          // die Karte loest die Statuszeile ab
         brightnessDisplayTimer.stop();
+        Qt.callLater(settings.forceActiveFocus);
+    }
+
+    onWifiOpenChanged: {
+        if (settings.wifiOpen) {
+            Qt.callLater(() => { if (!settings.typingPassword) settings.forceActiveFocus(); });
+        } else if (settings.expanded) {
+            Qt.callLater(settings.forceActiveFocus);
+        }
+    }
+
+    // Bluetooth/Audio genauso: die Tasten sollen nach dem Oeffnen direkt an
+    // die Karte gehen, nicht an ein gerade verschwundenes Kachel-Element.
+    onBluetoothOpenChanged: {
+        if (settings.bluetoothOpen) {
+            Qt.callLater(() => { if (!settings.typingPin) settings.forceActiveFocus(); });
+        } else if (settings.expanded) {
+            Qt.callLater(settings.forceActiveFocus);
+        }
+    }
+
+    onAudioOpenChanged: {
+        if (settings.audioOpen) {
+            Qt.callLater(settings.forceActiveFocus);
+        } else if (settings.expanded) {
+            Qt.callLater(settings.forceActiveFocus);
+        }
     }
 
     // Eingeklappt greift die halbe Breite (Kreis), aufgeklappt cardRadius
@@ -484,6 +560,7 @@ Surface {
             active: settings.wifiOpen
 
             onClosed: settings.wifiOpen = false
+            onFocusRequested: settings.forceActiveFocus()
         }
 
         Behavior on opacity {
@@ -508,6 +585,7 @@ Surface {
             active: settings.bluetoothOpen
 
             onClosed: settings.bluetoothOpen = false
+            onFocusRequested: settings.forceActiveFocus()
         }
 
         Behavior on opacity {

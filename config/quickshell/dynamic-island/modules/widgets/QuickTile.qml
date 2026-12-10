@@ -41,6 +41,7 @@ Rectangle {
     property string title: tile.meta.label ?? tile.tileId
     property string subtitle: ""
     property bool active: false
+    property bool keyboardFocused: false
 
     // Farbe des aktiven Zustands (Standard: Themenfarbe)
     property color accent: Colors.primary
@@ -66,6 +67,8 @@ Rectangle {
     implicitHeight: 54
     radius: height / 2
     color: tile.active ? tile.accent : Colors.alpha(Colors.fgSurface, 0.08)
+    border.width: tile.keyboardFocused ? 2 : 0
+    border.color: tile.active ? Colors.fgPrimary : Colors.primary
 
     Behavior on color {
         ColorAnimation { duration: Appearance.fadeDuration }

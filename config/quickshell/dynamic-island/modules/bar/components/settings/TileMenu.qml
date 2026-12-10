@@ -15,8 +15,53 @@ Rectangle {
 
     property var entries: []
     readonly property alias hovered: menuHover.hovered
+    // Tastatur: markierter Eintrag (Index in `entries`) und ob die Markierung
+    // per Pfeiltaste kam. Maus-Hover zeigt weiterhin seine eigene Flaeche.
+    property int current: 0
+    property bool keyboardMode: false
     // Nach jeder Wahl – die Kachel klappt das Menue dann zu
     signal picked()
+
+    function selectable(): var {
+        const out = [];
+        for (let i = 0; i < menu.entries.length; i++) {
+            if (menu.entries[i].separator !== true)
+                out.push(i);
+        }
+        return out;
+    }
+
+    function resetSelection(): void {
+        const idx = menu.selectable();
+        const marked = menu.entries.findIndex(e => e.current === true);
+        menu.current = idx.includes(marked) ? marked : (idx.length > 0 ? idx[0] : -1);
+        menu.keyboardMode = false;
+    }
+
+    function move(dir: int): void {
+        const idx = menu.selectable();
+        if (idx.length === 0)
+            return;
+        let pos = idx.indexOf(menu.current);
+        if (pos < 0)
+            pos = dir > 0 ? -1 : 0;
+        pos = (pos + dir + idx.length) % idx.length;
+        menu.current = idx[pos];
+        menu.keyboardMode = true;
+    }
+
+    function activate(): void {
+        const entry = menu.entries[menu.current];
+        if (!entry || entry.separator === true)
+            return;
+        const action = entry.action;
+        menu.picked();
+        if (action)
+            Qt.callLater(action);
+    }
+
+    onVisibleChanged: if (visible)
+        menu.resetSelection()
 
     width: 190
     height: column.implicitHeight + 10
@@ -49,8 +94,10 @@ Rectangle {
                 id: entry
 
                 required property var modelData
+                required property int index
                 readonly property bool separator: entry.modelData.separator === true
                 readonly property bool current: entry.modelData.current === true
+                readonly property bool marked: menu.keyboardMode && menu.current === entry.index
 
                 width: column.width
                 height: entry.separator ? 9 : 32
@@ -67,7 +114,9 @@ Rectangle {
                     anchors.fill: parent
                     visible: !entry.separator
                     radius: 8
-                    color: entryHover.hovered ? Colors.alpha(Colors.fgSurface, 0.08) : "transparent"
+                    color: entryHover.hovered || entry.marked
+                           ? Colors.alpha(Colors.fgSurface, entry.marked ? 0.14 : 0.08)
+                           : "transparent"
                 }
 
                 Text {
