@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.modules.services.config
 import qs.modules.services.plugins
+import qs.modules.services.system
 import qs.modules.widgets
 import qs.modules.settings.wallpaper
 
@@ -467,7 +468,7 @@ Item {
                     current: row.entry?.value
                     labelOf: row.optionLabel
                     fontOf: row.isFont ? (v => String(v)) : null
-                    onPicked: v => Plugins.set(row.entry.section, row.entry.key, v)
+                    onPicked: v => row.entry.section === "appearance" && row.entry.key in BootSplash.args ? BootSplash.set(row.entry.key, v) : Plugins.set(row.entry.section, row.entry.key, v)
                 }
 
                 // Sonstiger Wert: steht nur da
@@ -502,6 +503,7 @@ Item {
             sourceComponent: row.entry?.editor === "quick" ? quickEditor
                            : row.entry?.editor === "desktop" ? desktopEditor
                            : row.entry?.editor === "lock" ? lockEditor
+                           : row.entry?.editor === "login" ? loginEditor
                            : row.entry?.editor === "sounds" ? soundsEditor
                            : row.entry?.editor === "battery" ? batteryEditor
                            : row.entry?.editor === "keybinds" ? keybindsEditor
@@ -509,6 +511,11 @@ Item {
                            : row.entry?.editor === "vpn" ? vpnEditor
                            : row.entry?.editor === "system" ? systemEditor
                            : row.entry?.editor === "account" ? accountEditor
+                           : row.entry?.editor === "users" ? usersEditor
+                           : row.entry?.editor === "useradd" ? userAddEditor
+                           : row.entry?.editor === "useredit" ? userEditEditor
+                           : row.entry?.editor === "network" ? networkEditor
+                           : row.entry?.editor === "bluetooth" ? bluetoothEditor
                            : row.entry?.editor === "wallpaperhero" ? heroEditor
                            : row.entry?.editor === "freesince" ? freeSinceEditor
                            : null
@@ -524,6 +531,12 @@ Item {
             id: lockEditor
 
             LockLayoutEditor {}
+        }
+
+        Component {
+            id: loginEditor
+
+            LoginEditor {}
         }
 
         Component {
@@ -572,6 +585,36 @@ Item {
             id: accountEditor
 
             AccountEditor {}
+        }
+
+        Component {
+            id: usersEditor
+
+            UsersEditor {}
+        }
+
+        Component {
+            id: userAddEditor
+
+            UserAddEditor {}
+        }
+
+        Component {
+            id: userEditEditor
+
+            UserEditEditor {}
+        }
+
+        Component {
+            id: networkEditor
+
+            NetworkEditor {}
+        }
+
+        Component {
+            id: bluetoothEditor
+
+            BluetoothEditor {}
         }
 
         Component {

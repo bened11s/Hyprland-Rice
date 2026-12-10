@@ -1,0 +1,4 @@
+#!/bin/sh
+# fastfetch braucht den Hash nur als Cache-Schluessel; der Store-Pfad ist genauso eindeutig, aber ~25 ms schneller.
+[ "$1 $2" = "--query --hash" ] && exec readlink -f "$3"
+exec /run/current-system/sw/bin/nix-store "$@"

@@ -4,7 +4,7 @@
 # Wegwerf-Overlay, kein Wayland/Hyprland/D-Bus, Software-Renderer.
 #
 #   shot.sh <seite> <ausgabe.png> [breite hoehe]
-#   Seiten: look, notch, bar, quick, alerts, connect, battery, lock, monitors,
+#   Seiten: look, notch, bar, quick, alerts, network, bluetooth, battery, lock, monitors,
 #           keybinds, region, info, @plugins, @wallpapers, @colors, plugin:<id>
 #   Umgebung: SRC  Shell-Ordner (Vorgabe: der aus diesem Repo)
 #             OUT  Ordner fuer die Bilder (Vorgabe: ./shots)

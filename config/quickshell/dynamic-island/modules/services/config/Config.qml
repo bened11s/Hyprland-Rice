@@ -38,6 +38,7 @@ Singleton {
     readonly property alias bluetooth: adapter.bluetooth
     readonly property alias battery: adapter.battery
     readonly property alias system: adapter.system
+    readonly property alias login: adapter.login
 
     // Schrift fuer alle Texte der Shell (Icons behalten Material Symbols)
     readonly property string font: adapter.appearance.font
@@ -51,7 +52,10 @@ Singleton {
     // Felder:  title, desc        Beschriftung
     //          options: [...]     feste Auswahl (Chips) fuer Strings
     //          source             Auswahl samt Namen live statt `options`:
-    //                             "batteries" (UPower-Akkus)
+    //                             "batteries" (UPower-Akkus), "bootSplash"
+    //                             (Wert und Setzen ueber services/system/BootSplash.qml,
+    //                             `splash` nennt den Schluessel dort),
+    //                             "loginStyles" (services/system/LoginScreen.qml), "screens"
     //          labels: {...}      Anzeigenamen der Optionen (sonst I18n.tr(Wert))
     //          min, max, step     Zahl mit Schieberegler; `unit` haengt hinten dran
     //          requires           Zeile nur aktiv, wenn erfuellt: "bar.battery"
@@ -238,6 +242,19 @@ Singleton {
         "lock.media": { title: "Medien-Karte", hidden: true },
         "lock.notifications": { title: "Nachrichten-Zähler" },
         "lock.layout": { title: "Anordnung", editor: "lock" },
+        // Login-Screen (NixOS, services/system/LoginScreen.qml)
+        "login.style": { title: "Stil", group: "Stil", source: "loginStyles", labels: { "streifen": "Streifen" } },
+        "login.screens": { title: "Eigene Login-Screens", desc: "Ordner mit einer Login.qml, sieht beim Anmelden dein Passwort", group: "Stil", editor: "login" },
+        "login.blur": { title: "Unschärfe", group: "Hintergrund", min: 0, max: 100, step: 5, unit: "%" },
+        "login.dim": { title: "Abdunkeln", group: "Hintergrund", min: 0, max: 80, step: 5, unit: "%" },
+        "login.accent": { title: "Akzentfarbe aus dem Wallpaper", group: "Hintergrund" },
+        "login.size": { title: "Größe", group: "Anzeige", min: 60, max: 150, step: 5, unit: "%" },
+        "login.clock": { title: "Uhr", group: "Anzeige" },
+        "login.date": { title: "Datum", group: "Anzeige" },
+        "login.session": { title: "Sitzungsauswahl", group: "Anzeige" },
+        "login.power": { title: "Neu starten und Herunterfahren", group: "Anzeige" },
+        "login.monitor": { title: "Anmeldung auf", group: "Bildschirme", source: "screens", labels: { "auto": "Automatisch" } },
+        "login.others": { title: "Andere Monitore", group: "Bildschirme", options: ["wallpaper", "schwarz"] },
         // Inaktivitaet (services/idle), ersetzt hypridle
         "idle.enabled": { title: "Automatisch sperren", group: "Sperren" },
         "idle.lockMinutes": {
@@ -259,7 +276,10 @@ Singleton {
         "idle.media": { title: "Nicht bei laufender Musik", group: "Ausnahmen", requires: "idle.enabled" },
         "idle.fullscreen": { title: "Nicht bei Vollbild-Apps", group: "Ausnahmen", requires: "idle.enabled" },
         "idle.lockOnSleep": { title: "Vor dem Ruhezustand sperren", group: "Sperren" },
-        // Bluetooth (services/bluetooth); den Adapter waehlt das Bluetooth-Panel
+        // Netzwerk (NetworkEditor) und Bluetooth (BluetoothEditor, dort auch der
+        // Adapter): `wifi` und `devices` sind nur die Anker der Editoren
+        "network.wifi": { title: "Netzwerk", desc: "WLAN und LAN", editor: "network" },
+        "bluetooth.devices": { title: "Geräte", editor: "bluetooth" },
         "bluetooth.adapter": { hidden: true },
         "bluetooth.autoConnect": { hidden: true },
         "bluetooth.notify": { title: "Verbinden und Trennen melden", group: "Meldungen", desc: "Nur was von allein passiert, nicht Klicks im Panel" },
@@ -279,6 +299,10 @@ Singleton {
         "system.info": { title: "System", desc: "Shell-Version, Updates und Rechner", editor: "system" },
         // Konto (AccountEditor): Profilbild, Name, Passwort ueber AccountsService
         "account.profile": { title: "Konto", editor: "account" },
+        // Andere Konten (UsersEditor und seine Unterseiten)
+        "users.list": { title: "Nutzer", editor: "users" },
+        "users.add": { title: "Nutzer hinzufügen", editor: "useradd", page: "users-add" },
+        "users.edit": { title: "Nutzer bearbeiten", editor: "useredit", page: "users-edit" },
         "system.updateCheckHours": {
             title: "Im Hintergrund nach Shell-Updates suchen alle", group: "Update-Suche", desc: "git fetch im Repo der Shell; 0 = nur bei offener Ansicht",
             min: 0, max: 24, step: 1, unit: "h"
@@ -352,6 +376,30 @@ Singleton {
         "appearance.shadow": { title: "Schatten", group: "Oberfläche" },
         "appearance.opacity": { title: "Deckkraft", desc: "Transparenz der Shell-Flaechen, Text bleibt deckend", group: "Oberfläche", min: 0.65, max: 1, step: 0.05 },
         "appearance.clock": { title: "Uhrzeit", page: "region", options: ["24h", "12h"], labels: { "24h": "24 Stunden", "12h": "12 Stunden" } },
+        "appearance.bootSplash": {
+            group: "Start und Ausschalten",
+            title: "Animation beim Hochfahren",
+            desc: "Gilt ab dem nächsten Start, fragt nach dem Passwort",
+            source: "bootSplash",
+            splash: "bootSplash",
+            labels: { "netz": "Netz", "welle": "Welle", "orbit": "Orbit", "fortschritt": "Fortschritt" }
+        },
+        "appearance.exitSplash": {
+            group: "Start und Ausschalten",
+            title: "Animation beim Ausschalten",
+            desc: "Fragt nach dem Passwort",
+            source: "bootSplash",
+            splash: "exitSplash",
+            labels: { "punkte": "Punkte", "staub": "Staub", "roehre": "Röhre", "einklappen": "Einklappen", "sog": "Sog" }
+        },
+        "appearance.rebootSplash": {
+            group: "Start und Ausschalten",
+            title: "Animation beim Neustart",
+            desc: "Fragt nach dem Passwort",
+            source: "bootSplash",
+            splash: "rebootSplash",
+            labels: { "kreisel": "Kreisel", "neuaufbau": "Neuaufbau", "netzwelle": "Netzwelle" }
+        },
         // Kopf der Seite Aussehen (modules/settings/wallpaper/WallpaperHero.qml):
         // das gesetzte Bild gross, Knoepfe Wallpaper/Farben – nur Anker
         "wallpaper.hero": { title: "Wallpaper", editor: "wallpaperhero" },
@@ -408,16 +456,18 @@ Singleton {
 
     // Reihenfolge und Symbole der Gruppen im Menue (Material-Symbols-Namen).
     // Gruppen, die hier fehlen, haengt das Menue hinten an.
-    readonly property var sectionOrder: ["bar", "battery", "quick", "bluetooth", "osd", "notch", "media", "lock", "idle", "sounds", "keybinds", "monitors", "system", "account", "appearance", "wallpaper", "notifications", "vpn"]
+    readonly property var sectionOrder: ["bar", "battery", "quick", "network", "bluetooth", "osd", "notch", "media", "lock", "login", "idle", "sounds", "keybinds", "monitors", "system", "account", "users", "appearance", "wallpaper", "notifications", "vpn"]
     readonly property var sectionIcons: ({
         "bar": "space_dashboard",
         "battery": "battery_horiz_075",
         "quick": "dashboard_customize",
+        "network": "wifi",
         "bluetooth": "bluetooth",
         "osd": "volume_up",
         "notch": "web_asset",
         "media": "music_note",
         "lock": "lock",
+        "login": "login",
         "idle": "bedtime",
         "sounds": "notifications_active",
         "keybinds": "keyboard",
@@ -427,13 +477,15 @@ Singleton {
         "wallpaper": "wallpaper_slideshow",
         "notifications": "notifications",
         "vpn": "vpn_key",
-        "account": "account_circle"
+        "account": "account_circle",
+        "users": "group"
     })
 
     readonly property var sectionMeta: ({
         "bar": "Leiste",
         "battery": "Akku",
         "quick": "Schnelleinstellungen",
+        "network": "Netzwerk",
         "bluetooth": "Bluetooth",
         "osd": "Regler am Rand",
         "notifications": "Benachrichtigungen",
@@ -448,7 +500,8 @@ Singleton {
         "keybinds": "Tastenkürzel",
         "monitors": "Monitore",
         "system": "System",
-        "account": "Konto"
+        "account": "Konto",
+        "users": "Nutzer"
     })
 
     // Die Datei als einfaches Objekt – daraus baut das Einstellungs-Fenster
@@ -674,6 +727,10 @@ Singleton {
                 // 0 = deckend, 60 = stark durchscheinend (Prozent)
                 property int transparency: 0
                 property string clock: "24h"
+                // nur Anker der Zeilen, die Werte kommen aus BootSplash.qml
+                property string bootSplash: ""
+                property string exitSplash: ""
+                property string rebootSplash: ""
             }
 
             property JsonObject vpn: JsonObject {
@@ -781,6 +838,23 @@ Singleton {
                 property var layout: ({})
             }
 
+            // Login-Screen; login-screen-sync reicht den Abschnitt weiter
+            property JsonObject login: JsonObject {
+                property string style: "streifen"
+                // nur Anker fuer den Editor (LoginEditor)
+                property string screens: ""
+                property int blur: 0
+                property int dim: 0
+                property bool accent: true
+                property int size: 100
+                property bool clock: true
+                property bool date: true
+                property bool session: true
+                property bool power: true
+                property string monitor: "auto"
+                property string others: "wallpaper"
+            }
+
             // Inaktivitaet (services/idle/Idle.qml), Zeiten in Minuten
             property JsonObject idle: JsonObject {
                 property bool enabled: true
@@ -793,8 +867,15 @@ Singleton {
                 property bool lockOnSleep: true
             }
 
+            // Seite "Netzwerk": nur Anker fuer den Editor (NetworkEditor)
+            property JsonObject network: JsonObject {
+                property string wifi: ""
+            }
+
             // Bluetooth (services/bluetooth/BluetoothService.qml)
             property JsonObject bluetooth: JsonObject {
+                // Nur Anker fuer den Editor (BluetoothEditor)
+                property string devices: ""
                 // adapterId ("hci1"), leer = automatisch
                 property string adapter: ""
                 property bool notify: true
@@ -802,7 +883,7 @@ Singleton {
                 property int lowBattery: 15
                 property int scanSeconds: 60
                 // Adressen ("AA:BB:…") der Geraete, die automatisch verbunden
-                // werden; schaltet das Geraetemenue im Bluetooth-Panel
+                // werden; schaltet die Bluetooth-Seite der Einstellungen
                 property list<string> autoConnect: []
             }
 
@@ -850,6 +931,13 @@ Singleton {
             // Update-Pruefung der Shell selbst (services/system/ShellUpdate.qml)
             property JsonObject account: JsonObject {
                 property string profile: ""
+            }
+
+            // nur Anker fuer die Editoren (UsersEditor, UserAddEditor, UserEditEditor)
+            property JsonObject users: JsonObject {
+                property string list: ""
+                property string add: ""
+                property string edit: ""
             }
 
             property JsonObject system: JsonObject {

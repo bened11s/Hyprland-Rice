@@ -13,8 +13,9 @@ import qs.modules.services.config
 // die Bilder: Liste aus dem Wallpapers-Dienst, Kachel mit Vorschaubild.
 //
 // Waehrend man sich durchbewegt, zeigt der Hintergrund das markierte Bild
-// schon an (Vorschau) – aber erst nach kurzem Verweilen, sonst dekodiert Qt
-// bei jedem Tastendruck ein Bild in voller Bildschirmgroesse.
+// sofort an (Vorschau). Das geht ohne Verweilen, weil der Hintergrund dabei
+// nicht das Original laedt, sondern das JPEG aus dem Bildschirm-Cache
+// (Wallpapers.displayFor) – das dekodiert in ~20 ms.
 Carousel {
     id: view
 
@@ -36,9 +37,14 @@ Carousel {
     readonly property string currentPath: view.entries[view.currentIndex]?.path ?? ""
 
     // Uebernehmen: Bild setzen und Bescheid geben
+    // Nach dem Uebernehmen keine Vorschau mehr nachschieben (Klick setzt den
+    // Index und uebernimmt im selben Durchgang)
+    property bool done: false
+
     function apply(): void {
         if (view.currentPath === "")
             return;
+        view.done = true;
         Wallpapers.set(view.currentPath);
         view.applied();
     }
@@ -67,15 +73,17 @@ Carousel {
     // Der Launcher hat die Auswahl verlassen -> Hintergrund zurueck auf echt
     Component.onDestruction: Wallpapers.stopPreview()
 
-    onCurrentIndexChanged: previewTimer.restart()
-
-    Timer {
-        id: previewTimer
-
-        interval: 160
-        onTriggered: if (view.currentPath !== "")
-            Wallpapers.preview(view.currentPath)
+    // Per callLater: springt der Index in einem Durchgang mehrfach (Modell-
+    // wechsel stellt ihn erst auf 0, dann selectCurrent aufs aktuelle), kommt
+    // nur der letzte an – sonst blitzte das erste Bild kurz im Hintergrund auf
+    function pushPreview(): void {
+        if (!view.done && view.currentPath !== "")
+            Wallpapers.preview(view.currentPath);
     }
+
+    // Am Pfad, nicht am Index: beim Suchen bleibt der Index auf 0, waehrend dort
+    // ein anderes Bild landet
+    onCurrentPathChanged: Qt.callLater(view.pushPreview)
 
     delegate: Item {
         id: item
@@ -96,10 +104,10 @@ Carousel {
         opacity: item.onPath ? 1 : 0
 
         Behavior on scale {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
         }
         Behavior on opacity {
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
         }
 
         // Bewusst OHNE Auswahl per Hover: die Auswahl rueckt das Karussell zur

@@ -35,7 +35,7 @@ Singleton {
     property string cpuName: ""
     property string gpuName: ""
     property real memTotal: 0          // Bytes
-    property int packages: 0           // pacman
+    property int packages: 0           // pacman bzw. Nix-Store-Pfade des Systems
     property int flatpaks: 0           // flatpak --app, 0 = keins/nicht da
     property bool hasFlatpak: false
     property real uptime: 0            // Sekunden
@@ -90,7 +90,7 @@ Singleton {
             + ' c=$(command -v dynamic-island 2>/dev/null); t=$(readlink -f "$c" 2>/dev/null);'
             + ' case "$t" in *-rs) echo "clikind Rust";; "") ;; *) echo "clikind Python";; esac;'
             + ' [ -n "$t" ] && echo "cliver $(sed -n \'s/^version = "\\(.*\\)"/\\1/p\' "$(dirname "$t")/../rust/cli/Cargo.toml" 2>/dev/null | head -1)";'
-            + ' echo "pkgs $(pacman -Qq 2>/dev/null | wc -l)";'
+            + ' echo "pkgs $({ pacman -Qq || nix-store -qR /run/current-system; } 2>/dev/null | wc -l)";'
             + ' if command -v flatpak >/dev/null; then echo "flatpak $(flatpak list --app 2>/dev/null | wc -l)"; fi']
 
         stdout: StdioCollector {

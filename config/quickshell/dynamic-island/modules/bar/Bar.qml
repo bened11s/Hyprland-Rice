@@ -38,7 +38,7 @@ Variants {
             target: BluetoothService
 
             function onPairingActiveChanged(): void {
-                if (!BluetoothService.pairingActive || Hyprland.focusedMonitor?.name !== bar.modelData.name)
+                if (!BluetoothService.pairingActive || BluetoothService.pageDemand.active || Hyprland.focusedMonitor?.name !== bar.modelData.name)
                     return;
                 // Notch-Layout: die Settings-Karte lebt im Steuerungs-Untermenue.
                 // Erst oeffnen – das Untermenue wird erst dabei gebaut.

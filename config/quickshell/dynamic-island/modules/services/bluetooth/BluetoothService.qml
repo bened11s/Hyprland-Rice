@@ -26,6 +26,9 @@ Singleton {
 
     readonly property Demand demand: Demand {}
     readonly property bool listing: root.demand.active
+    // Sichtbare Bluetooth-Seite der Einstellungen: sie zeigt Kopplungen selbst,
+    // Bar.qml klappt dann nicht noch die Schnelleinstellungen auf
+    readonly property Demand pageDemand: Demand {}
 
     // ---- Adapter ----
 
@@ -230,6 +233,24 @@ Singleton {
 
     function errorFor(device: var): string {
         return device ? (root.errors[device.dbusPath] ?? "") : "";
+    }
+
+    // Zweite Zeile eines Geraets: Fehler, laufender Vorgang oder Zustand samt Akku
+    function statusText(device: var): string {
+        if (!device)
+            return "";
+        const error = root.errorFor(device);
+        if (error !== "")
+            return error;
+        const op = root.busy(device);
+        if (op !== "")
+            return op === "connect" ? I18n.tr("Verbinde…") : I18n.tr("Trenne…");
+        const state = device.blocked ? I18n.tr("Blockiert")
+            : device.connected ? I18n.tr("Verbunden")
+            : device.pairing ? I18n.tr("Kopplung läuft")
+            : device.paired ? I18n.tr("Gekoppelt") : I18n.tr("Verfügbar");
+        const level = root.batteryLevel(device);
+        return level >= 0 ? `${state} · ${I18n.tr("Akku %1 %").arg(level)}` : state;
     }
 
     function setOp(path: string, kind: string): void {

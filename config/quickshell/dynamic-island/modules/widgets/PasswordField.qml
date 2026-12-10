@@ -58,6 +58,8 @@ FocusScope {
         Behavior on color { ColorAnimation { duration: Appearance.fadeDuration } }
     }
 
+    Component { id: noCursor; Item {} }
+
     TextInput {
         id: input
 
@@ -75,7 +77,8 @@ FocusScope {
         color: field.reveal ? field.fg : "transparent"
         selectionColor: field.reveal ? Colors.alpha(Colors.primary, 0.35) : "transparent"
         selectedTextColor: color
-        cursorVisible: field.reveal && activeFocus
+        // cursorVisible hilft nicht: Qt setzt es bei jedem Fokus selbst wieder auf true
+        cursorDelegate: field.reveal ? null : noCursor
         echoMode: field.reveal ? TextInput.Normal : TextInput.Password
         clip: true
         onAccepted: field.accepted()

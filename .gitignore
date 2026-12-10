@@ -76,3 +76,35 @@ docs/*/shots/
 
 # Manueller Rueckweg fuer diese Maschine (nicht Teil des Repos)
 /restore.py
+
+# Terminal-Configs: Whitelist. Alles andere bleibt draussen, das Repo ist
+# oeffentlich (Server-Aliase, fish_variables, Verlauf). Private fish-Dateien
+# liegen als echte Dateien in ~/.config/fish, nicht hier.
+/config/fish/**
+!/config/fish/config.fish
+!/config/fish/conf.d/
+!/config/fish/conf.d/terminal-theme.fish
+!/config/fish/functions/
+!/config/fish/functions/__fastfetch_card.fish
+!/config/fish/functions/__terminal_look.fish
+!/config/fish/functions/__terminal_themed.fish
+!/config/fish/functions/clear.fish
+!/config/fish/functions/fastfetch.fish
+!/config/fish/functions/fish_greeting.fish
+!/config/fish/functions/nya.fish
+!/config/fish/functions/owo.fish
+!/config/fish/functions/wlan.fish
+!/config/fish/fastfetch-shims/
+!/config/fish/fastfetch-shims/Hyprland
+!/config/fish/fastfetch-shims/nix-store
+# fastfetch: nur die Looks, die Bilder (29 MB Fanart) bleiben lokal
+/config/fastfetch/**
+!/config/fastfetch/*/
+!/config/fastfetch/*.jsonc
+!/config/fastfetch/*/*.jsonc
+!/config/fastfetch/*/look.json
+/config/kitty/*
+!/config/kitty/dynamic-island.conf
+!/config/kitty/kitty.conf
+!/config/kitty/current-theme.conf
+

@@ -226,7 +226,7 @@ mit `dynamic-island plugin new <id>` anfangen, das Format steht (englisch) in
 Die Shell selbst stellt man im Einstellungsfenster ein (`>settings` im
 App-Menue): Aussehen und Wallpaper-Bibliothek, die Notch (jeder Teil laesst
 sich abschalten), Leiste, Schnelleinstellungs-Kacheln, Benachrichtigungen,
-Bluetooth & VPN, Akku, Sperren & Standby, Monitore, Tastenkuerzel, Sprache.
+Netzwerk, Bluetooth, Akku, Sperren & Standby, Monitore, Tastenkuerzel, Sprache.
 Das schreibt `~/.config/dynamic-island/shell.json`.
 
 ## Updates holen

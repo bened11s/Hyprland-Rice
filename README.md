@@ -227,7 +227,7 @@ with `dynamic-island plugin export|import`. To write your own: start with
 
 The shell itself is configured in the settings window (`>settings` in the
 app menu): appearance and wallpaper library, the notch (every part of it can
-be switched off), bar, quick-settings tiles, notifications, Bluetooth & VPN,
+be switched off), bar, quick-settings tiles, notifications, network, Bluetooth,
 battery, lock screen & standby, monitors, keyboard shortcuts, language. It
 writes `~/.config/dynamic-island/shell.json`.
 

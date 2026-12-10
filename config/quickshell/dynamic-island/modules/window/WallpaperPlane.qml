@@ -21,7 +21,10 @@ Item {
     property real progress: 1
 
     // ---- Bild ----
+    // path: welches Wallpaper (das, was der Dienst meint); file: was wirklich
+    // geladen ist – beim Blaettern ein Bild aus dem Bildschirm-Cache
     property string path: ""
+    property string file: ""
     // Kleines Bild (Thumb): in seiner Groesse dekodieren, nicht in decodeSize
     // – mit PreserveAspectCrop rechnet Qt sonst auch hoch
     property bool small: false
@@ -33,12 +36,13 @@ Item {
     readonly property url fallback: Qt.resolvedUrl("../../assets/wallpaper-error.jpg")
     property bool failed: false
 
-    function load(p: string, small: bool): void {
+    function load(p: string, file: string, small: bool): void {
         plane.path = p;
+        plane.file = file;
         plane.failed = false;
         // Vor der Quelle setzen: sourceSize wechseln laedt neu
         plane.small = small;
-        img.source = p !== "" ? `file://${p}` : "";
+        img.source = file !== "" ? `file://${file}` : "";
     }
 
     readonly property bool animFront: plane.isFront && plane.transitioning

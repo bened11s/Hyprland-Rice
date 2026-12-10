@@ -132,6 +132,17 @@ Spalten fluchten.
 - Notch-Seiten: Zeilen unter „Seiten“ schalten die ganze Karte, › öffnet die
   Teile (`notch-media|control|notifications|system`).
 
+## Netzwerk und Bluetooth (2026-12-10)
+
+- Zwei Seiten statt „Bluetooth & VPN“: `NetworkEditor` (WLAN, LAN, darunter der
+  VPN-Abschnitt) und `BluetoothEditor`, beide bareEditors.
+- Die Zeilen liegen in `settings/connect/` und werden von den Seiten und von den
+  Auswahlen der Schnelleinstellungen (`tile: true`) geteilt. Schnelleinstellungen:
+  Klick verbindet, nur Verbundenes hat einen Knopf („Trennen“), kein ⋮ – alles
+  Seltenere steht auf der Seite, dorthin führt das Zahnrad im Kopf.
+- Modell der Listen sind Schlüssel bzw. Geräte über `ScriptModel`: ein neuer Scan
+  (alle 5 s) baut keine Zeile neu, sonst verschwände ein halb getipptes Passwort.
+
 ## Noch nicht nach diesem Stil geprüft
 
 - Plugin-Seiten und Plugin-Gruppen (z. B. Terminal-Looks-Editor, Desktop-Widgets
@@ -143,7 +154,6 @@ Spalten fluchten.
   ein Dropdown braucht dort eine Masken-Region in `Bar.qml`.
 - Helligkeit/Lautstärke-Regler (`LevelSlider`, `OsdSlider`): bei hohem Wert
   eine voll helle Pille.
-- WLAN-/Bluetooth-Unterpanels (eigene Menüzeilen, unübersetzte Köpfe).
 - Jede Editor-Datei hat eigene Kopien von Toggle/ActionButton/Chip – Kandidat
   zum Zusammenlegen. Textfelder: `Field` (VpnEditor) und `KbField` könnten
   `AccountField` nehmen.

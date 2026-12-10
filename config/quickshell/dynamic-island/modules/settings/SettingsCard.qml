@@ -49,14 +49,17 @@ Surface {
     // Eine Kategorie zeigt ihre Abschnitte untereinander, je mit Ueberschrift.
     readonly property var categories: [
         { key: "account", title: "Konto", desc: "Profilbild, Name, Passwort", icon: "account_circle", sections: ["account"] },
+        { key: "users", title: "Nutzer", desc: "Konten auf diesem Rechner", icon: "group", sections: ["users"] },
+        { key: "network", title: "Netzwerk", desc: "WLAN, LAN, VPN", icon: "wifi", sections: ["network", "vpn"] },
+        { key: "bluetooth", title: "Bluetooth", desc: "Geräte, Kopplung, Meldungen", icon: "bluetooth", sections: ["bluetooth"] },
         { key: "look", title: "Aussehen", desc: "Wallpaper, Farben, Transparenz", icon: "palette", sections: ["wallpaper", "appearance"] },
         { key: "notch", title: "Notch", desc: "Layout, Anzeigen, Medien", icon: "top_panel_open", sections: ["notch", "media"] },
         { key: "bar", title: "Leiste", desc: "Workspaces, Module, Regler am Rand", icon: "web_asset", sections: ["bar", "osd"] },
         { key: "quick", title: "Schnelleinstellungen", desc: "Kacheln und ihre Anordnung", icon: "dashboard_customize", sections: ["quick"] },
         { key: "alerts", title: "Benachrichtigungen", desc: "Mitteilungen, Klänge", icon: "notifications", sections: ["notifications", "sounds"] },
-        { key: "connect", title: "Bluetooth & VPN", desc: "Geräte, Meldungen, VPN-Anbieter", icon: "bluetooth", sections: ["bluetooth", "vpn"] },
         { key: "battery", title: "Akku", desc: "Anzeige, Warnungen, Verlauf", icon: "battery_charging_full", sections: ["battery"] },
         { key: "lock", title: "Sperren & Standby", desc: "Sperrbildschirm, Ruhezustand", icon: "lock_clock", sections: ["idle", "lock"] },
+        { key: "login", title: "Login-Screen", desc: "Stil, Hintergrund, Monitore", icon: "login", sections: ["login"] },
         { key: "monitors", title: "Monitore", desc: "Anordnung, Auflösung, Skalierung", icon: "monitor", sections: ["monitors"] },
         { key: "keybinds", title: "Tastenkürzel", desc: "Kürzel ansehen und ändern", icon: "keyboard", sections: ["keybinds"] },
         { key: "region", title: "Sprache & Region", desc: "Sprache, Uhrzeit", icon: "language", sections: ["region"] },
@@ -64,9 +67,10 @@ Surface {
     ]
     // Die Leiste in Gruppen (Schluessel aus categories, dazu die Plugin-Verwaltung)
     readonly property var sidebarGroups: [
-        ["account"],
+        ["account", "users"],
+        ["network", "bluetooth"],
         ["look", "notch", "bar", "quick"],
-        ["alerts", "connect", "battery", "lock"],
+        ["alerts", "battery", "lock"].concat(LoginScreen.available ? ["login"] : []),
         ["monitors", "keybinds", "region"],
         ["plugins", "info"].map(k => k === "plugins" ? card.managerKey : k)
     ]
@@ -76,10 +80,12 @@ Surface {
     }
     // Seiten ohne eigenen shell.json-Abschnitt (nur Zeilen mit meta.page)
     readonly property var pageTitles: ({ "region": "Sprache & Region", "notch-media": "Medien", "notch-control": "Steuerung",
-                                         "notch-notifications": "Benachrichtigungen", "notch-system": "System" })
+                                         "notch-notifications": "Benachrichtigungen", "notch-system": "System",
+                                         "users-add": "Nutzer hinzufügen", "users-edit": "Nutzer bearbeiten" })
     // Unterseiten (Zeilen mit meta.sub oeffnen sie): Seite -> Kategorie fuer Zurueck und Leiste
     readonly property var subParents: ({ "notch-media": "notch", "notch-control": "notch",
-                                         "notch-notifications": "notch", "notch-system": "notch" })
+                                         "notch-notifications": "notch", "notch-system": "notch",
+                                         "users-add": "users", "users-edit": "users" })
     // Abschnitte aus shell.json, die keiner Kategorie gehoeren, landen unter Info
     readonly property var categorySections: {
         const known = [].concat(...card.categories.map(c => c.sections));
@@ -296,9 +302,13 @@ Surface {
             return i < 0 ? order.length : i;
         };
 
+        // Die Formulare der Nutzer-Seite sind keine Suchtreffer
         const pages = needle === "" ? card.currentSections
-                                    : card.allSections.concat(Object.keys(card.pageTitles));
+                                    : card.allSections.concat(Object.keys(card.pageTitles).filter(p => !p.startsWith("users-")));
         for (const section of pages) {
+            // gibt es nur mit dem NixOS-Modul
+            if (section === "login" && !LoginScreen.available)
+                continue;
 
 
             // Zeilen dieser Seite: die eigenen Schluessel ohne die, die per
@@ -325,6 +335,10 @@ Surface {
                 // Schluessel, die woanders bedient werden (meta.hidden)
                 if (meta?.hidden)
                     continue;
+                const live = card.liveOptions(meta);
+                // Auswahl, die es auf diesem Rechner nicht gibt
+                if (live?.options.length === 0)
+                    continue;
                 const entry = {
                     id,
                     section: row.section,
@@ -332,13 +346,13 @@ Surface {
                     page: section,
                     key,
                     group: meta?.group ?? "",
-                    value: row.value,
+                    value: live?.value ?? row.value,
                     title: meta?.title ? I18n.tr(meta.title) : key,
                     // Ohne Eintrag in der Tabelle: ehrlich sagen,
                     // dass der Schluessel neu ist
                     desc: meta?.desc ? I18n.tr(meta.desc) : (meta ? "" : I18n.tr("Schlüssel \"%1\" aus shell.json").arg(key)),
-                    options: card.liveOptions(meta)?.options ?? meta?.options ?? null,
-                    labels: card.liveOptions(meta)?.labels ?? meta?.labels ?? null,
+                    options: live?.options ?? meta?.options ?? null,
+                    labels: live?.labels ?? meta?.labels ?? null,
                     min: meta?.min,
                     max: meta?.max,
                     step: meta?.step,
@@ -378,6 +392,12 @@ Surface {
         switch (meta?.source ?? "") {
         case "batteries":
             return { options: Power.targetChoices, labels: Power.targetLabels };
+        case "bootSplash":
+            return { options: BootSplash.looks[meta.splash] ? Object.keys(meta.labels) : [], value: BootSplash.looks[meta.splash] };
+        case "loginStyles":
+            return { options: LoginScreen.styles };
+        case "screens":
+            return { options: ["auto"].concat(Quickshell.screens.map(s => s.name)) };
         default:
             return null;
         }
@@ -390,7 +410,7 @@ Surface {
     // Caelestia; nur die Tastatur der Tastenkuerzel nimmt die ganze Breite.
     readonly property var fullEditors: ["keybinds"]
     // Editoren, die sich samt Containern selbst zeichnen (GroupCard.bare)
-    readonly property var bareEditors: ["system", "monitors", "keybinds", "wallpaperhero", "account"]
+    readonly property var bareEditors: ["system", "monitors", "keybinds", "wallpaperhero", "account", "users", "useradd", "useredit", "network", "bluetooth"]
     readonly property real columnWidth: Math.min(card.listRoom, 760)
     readonly property var groupCards: {
         const out = [];

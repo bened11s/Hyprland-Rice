@@ -1,0 +1,30 @@
+// Lord of the Mysteries // mini (~32 Spalten) – fuer winzige Fenster, gewaehlt von fish/functions/fastfetch.fish
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "none"
+    },
+    "display": {
+        "separator": " ▸ ",
+        "color": {
+            "keys": "38;2;212;175;55",
+            "separator": "38;2;196;30;58",
+            "output": "default"
+        }
+    },
+    "modules": [
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;196;30;58m◈\u001b[0m \u001b[1;38;2;212;175;55mTHE FOOL\u001b[0m \u001b[38;2;196;30;58m◈\u001b[0m"
+        },
+        { "type": "title", "key": "󰀄 ID ", "format": "{user-name}@{host-name}" },
+        { "type": "os", "key": "󰣇 SEQ", "format": "{pretty-name}" },
+        { "type": "kernel", "key": "󰒋 KRN", "format": "{release}" },
+        { "type": "uptime", "key": "󱎫 UP " },
+        { "type": "memory", "key": "󰘚 DIG", "format": "{used} / {total}" },
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;150;150;165m[\u001b[0m\u001b[38;2;196;30;58m☾\u001b[0m\u001b[38;2;150;150;165m]\u001b[0m \u001b[1mCRIMSON MOON\u001b[0m"
+        }
+    ]
+}

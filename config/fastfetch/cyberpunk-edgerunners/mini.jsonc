@@ -1,0 +1,25 @@
+// Cyberpunk Edgerunners · mini – erzeugt aus look.json (Terminal-Looks-Editor).
+// Aenderungen hier gehen beim naechsten Speichern verloren; eigene Datei: im Editor "Eigene Datei".
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "none"
+    },
+    "display": {
+        "separator": " ▸ ",
+        "color": {
+            "keys": "38;2;252;238;10",
+            "separator": "38;2;255;0;60",
+            "output": "default"
+        }
+    },
+    "modules": [
+        {"type": "custom", "format": "\u001b[38;2;255;0;60m▟▙\u001b[0m \u001b[1;38;2;252;238;10mEDGERUNNERS\u001b[0m \u001b[38;2;255;0;60m▜▛\u001b[0m"},
+        {"type": "title", "key": "󰀄 ID ", "format": "{user-name}@{host-name}"},
+        {"type": "os", "key": "󰣇 SYS", "format": "{pretty-name}"},
+        {"type": "kernel", "key": "󰒋 KRN", "format": "{release}"},
+        {"type": "uptime", "key": "󱎫 UP "},
+        {"type": "memory", "key": "󰘚 RAM", "format": "{used} / {total}"},
+        {"type": "custom", "format": "\u001b[38;2;120;130;145m[\u001b[0m\u001b[38;2;255;0;60m■\u001b[0m\u001b[38;2;120;130;145m]\u001b[0m \u001b[1mHUMANITY STABLE\u001b[0m"}
+    ]
+}

@@ -32,10 +32,24 @@ PathView {
         return fits % 2 === 0 ? fits - 1 : fits;
     }
 
+    // Tempolimit fuer Rad und gehaltene Pfeiltasten: hoechstens eine Kachel je
+    // Schiebe-Animation. Was schneller kommt, verfaellt bis auf einen Schritt.
+    property int pending: 0
+
     function moveBy(delta: int): void {
-        if (view.count === 0)
+        view.pending = Math.max(-1, Math.min(1, view.pending + delta));
+        if (view.count === 0 || view.pending === 0 || pace.running)
             return;
-        view.currentIndex = (view.currentIndex + delta + view.count) % view.count;
+        view.currentIndex = (view.currentIndex + view.pending + view.count) % view.count;
+        view.pending = 0;
+        pace.start();
+    }
+
+    Timer {
+        id: pace
+
+        interval: view.highlightMoveDuration
+        onTriggered: view.moveBy(0)
     }
 
     // Auswahl setzen UND das Karussell dorthin ruecken. currentIndex allein
@@ -55,7 +69,7 @@ PathView {
     preferredHighlightBegin: 0.5
     preferredHighlightEnd: 0.5
     highlightRangeMode: PathView.StrictlyEnforceRange
-    highlightMoveDuration: 180
+    highlightMoveDuration: 120
 
     // Mausrad blaettert durchs Karussell. Hi-Res-Raeder liefern Bruchteile
     // einer Rastung, deshalb aufsummieren (gleiches Muster wie im DatePanel).

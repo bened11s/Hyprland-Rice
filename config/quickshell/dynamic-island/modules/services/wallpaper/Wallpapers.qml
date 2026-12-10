@@ -53,6 +53,28 @@ Singleton {
     property var thumbs: ({})
     property var pendingThumbs: []
 
+    // ---- Bildschirm-Cache ----
+    // Dasselbe in Monitorgroesse (thumbs.sh mit groesserem Mass): die Vorschau
+    // beim Blaettern laedt diese JPEGs statt der Originale. Die dekodieren in
+    // ~20 ms statt bis zu einer Sekunde (grosse PNGs), der Hintergrund kann so
+    // bei jedem Schritt sofort tauschen. Gesetzt wird weiter das Original.
+    // Je Aufloesung ein eigener Ordner – neuer Monitor, neuer Cache.
+    readonly property size screenSize: {
+        let w = 0, h = 0;
+        for (const sc of Quickshell.screens) {
+            w = Math.max(w, sc.width);
+            h = Math.max(h, sc.height);
+        }
+        return Qt.size(w, h);
+    }
+    readonly property string screenKey: root.screenSize.width > 0 && root.screenSize.height > 0
+        ? `${root.screenSize.width}x${root.screenSize.height}` : ""
+    readonly property string screensDir: Quickshell.env("HOME") + "/.cache/dynamic-island/screens/" + root.screenKey
+
+    // Namen mit fertigem Bildschirmbild ({ name: true }), wie `thumbs`
+    property var screens: ({})
+    property var pendingScreens: []
+
     // Tatsaechlich gesetzt (aus dem State) bzw. nur vorgeschaut (Auswahl im
     // Launcher). `current` ist das, was der Hintergrund anzeigen soll.
     property string actualCurrent: ""
@@ -69,6 +91,23 @@ Singleton {
 
     function smallFor(path: string): bool {
         return root.showPreview && root.previewSmall && path === root.previewPath;
+    }
+
+    // Was der Hintergrund fuer `path` tatsaechlich laedt: beim Blaettern das
+    // Bild aus dem Bildschirm-Cache (falls schon da), sonst das Original.
+    // { file, small } – small siehe smallFor.
+    function displayFor(path: string): var {
+        if (root.smallFor(path))
+            return { file: path, small: true };
+        if (root.showPreview && path === root.previewPath) {
+            const prefix = root.wallsDir + "/";
+            if (path.startsWith(prefix)) {
+                const rel = path.slice(prefix.length);
+                if (root.screens[rel])
+                    return { file: `${root.screensDir}/${rel}.jpg`, small: false };
+            }
+        }
+        return { file: path, small: false };
     }
 
     // ---- Uebergang ----
@@ -489,6 +528,10 @@ Singleton {
         command: ["bash", Quickshell.shellPath("modules/services/wallpaper/thumbs.sh"),
             root.wallsDir, root.thumbsDir]
 
+        // Erst die kleinen fuers Karussell, danach die grossen – die sind
+        // teurer und werden erst beim Blaettern gebraucht
+        onExited: if (root.screenKey !== "") screenGen.running = true
+
         stdout: SplitParser {
             onRead: line => {
                 if (line === "" || root.thumbs[line])
@@ -497,6 +540,38 @@ Singleton {
                 if (!thumbFlush.running)
                     thumbFlush.start();
             }
+        }
+    }
+
+    // Bildschirm-Cache anlegen bzw. melden – gleiches Skript, Monitorgroesse,
+    // weniger parallel (grosse PNGs brauchen Speicher)
+    Process {
+        id: screenGen
+
+        command: ["bash", Quickshell.shellPath("modules/services/wallpaper/thumbs.sh"),
+            root.wallsDir, root.screensDir, root.screenKey, "92", "2"]
+
+        stdout: SplitParser {
+            onRead: line => {
+                if (line === "" || root.screens[line])
+                    return;
+                root.pendingScreens.push(line);
+                if (!screenFlush.running)
+                    screenFlush.start();
+            }
+        }
+    }
+
+    Timer {
+        id: screenFlush
+
+        interval: 120
+        onTriggered: {
+            const next = Object.assign({}, root.screens);
+            for (const name of root.pendingScreens)
+                next[name] = true;
+            root.pendingScreens = [];
+            root.screens = next;
         }
     }
 

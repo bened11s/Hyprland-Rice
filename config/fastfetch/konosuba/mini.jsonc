@@ -1,0 +1,49 @@
+// Konosuba // mini (~32 Spalten) – fuer winzige Fenster, gewaehlt von fish/functions/fastfetch.fish
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "none"
+    },
+    "display": {
+        "separator": " ▸ ",
+        "color": {
+            "keys": "230;57;70",
+            "separator": "77;182;255",
+            "output": "default"
+        }
+    },
+    "modules": [
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;230;57;70m󰈸\u001b[0m \u001b[1;38;2;242;190;80mADVENTURER CARD\u001b[0m \u001b[38;2;230;57;70m󰈸\u001b[0m"
+        },
+        {
+            "type": "title",
+            "key": "󰀄 ID ",
+            "format": "{user-name}@{host-name}"
+        },
+        {
+            "type": "os",
+            "key": "󱑷 CLS",
+            "format": "{pretty-name}"
+        },
+        {
+            "type": "kernel",
+            "key": "󰒋 LVL",
+            "format": "{release}"
+        },
+        {
+            "type": "uptime",
+            "key": "󱎫 QST"
+        },
+        {
+            "type": "memory",
+            "key": "󰖌 MP ",
+            "format": "{used} / {total}"
+        },
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;140;130;150m[\u001b[0m\u001b[38;2;230;57;70m󰈸\u001b[0m\u001b[38;2;140;130;150m]\u001b[0m \u001b[1;38;2;230;57;70mEXPLOSION!\u001b[0m"
+        }
+    ]
+}

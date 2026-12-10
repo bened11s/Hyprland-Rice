@@ -7,7 +7,7 @@
 #
 #   session-exit.sh logout|reboot|poweroff
 
-classes='^(Spotify)$'
+classes='^[Ss]potify$'
 
 addrs=$(hyprctl -j clients | jq -r --arg re "$classes" \
     '.[] | select((.class | test($re)) or (.initialTitle | test("^Spotify"))) | .address')

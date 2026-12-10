@@ -1,0 +1,2 @@
+#!/bin/sh
+# fastfetch fragt nur "--version" ab (~45 ms), die Configs zeigen sie nicht an.

@@ -30,14 +30,22 @@ import qs
 Singleton {
     id: root
 
-    // [{ ssid, signal, security, secured, active, inRange,
-    //    profiles: [{ uuid, name, timestamp }], saved, duplicate, stale }]
+    // [{ ssid, signal, security, secured, band, active, inRange,
+    //    profiles: [{ uuid, name, timestamp, autoconnect }], saved, duplicate, stale }]
     property var networks: []
     // Kabelanschluesse: [{ device, state, connection, ip,
     //                      connected, connecting, available }]
     property var wired: []
     property bool radioOn: true
     property bool loaded: false
+    // Verbundenes WLAN-Geraet ("wlp9s0"), leer ohne
+    property string wifiDevice: ""
+
+    // Adressen und Tempo je Geraet fuer die Netzwerk-Seite der Einstellungen:
+    // { wlp9s0: { mac, speed, gateway, ip4: [], ip6: [], dns: [] } }. Wird nur
+    // mitgelesen, solange jemand detailDemand anfordert.
+    property var details: ({})
+    readonly property Demand detailDemand: Demand {}
 
     // Laeuft gerade ein nmcli-Kommando, und was hat es zuletzt gemeldet
     property bool busy: false
@@ -206,6 +214,24 @@ Singleton {
                      I18n.tr("%1 wird vergessen…").arg(net.ssid), net.ssid, "forget");
     }
 
+    // Netz, das seinen Namen nicht sendet – taucht in der Liste nie auf
+    function connectHidden(ssid: string, password: string): void {
+        scan.cleanupSsid = ssid;
+        root.run(["nmcli", "device", "wifi", "connect", ssid].concat(password !== "" ? ["password", password] : [], ["hidden", "yes"]),
+                 I18n.tr("Verbinde mit %1…").arg(ssid), ssid, "connect");
+    }
+
+    function autoConnects(net: var): bool {
+        return net.profiles.some(p => p.autoconnect);
+    }
+
+    // Ohne Ziel: geht sofort, die Zeile soll nicht „Verbunden“ aufblitzen
+    function setAutoConnect(net: var, on: bool): void {
+        for (const profile of net.profiles)
+            root.run(["nmcli", "connection", "modify", "uuid", profile.uuid, "connection.autoconnect", on ? "yes" : "no"],
+                     "", "", "modify");
+    }
+
     // LAN laeuft ueber das Geraet, nicht ueber ein Profil: `device connect`
     // nimmt das passende Profil selbst (oder legt per DHCP eins an).
     // `device disconnect` sperrt das automatische Verbinden, bis man wieder
@@ -236,6 +262,24 @@ Singleton {
         return "";
     }
 
+    // Dasselbe als Text, "" ohne laufenden oder eben beendeten Vorgang
+    function phaseText(target: string): string {
+        switch (root.phaseOf(target)) {
+        case "connect":
+            return I18n.tr("Verbinde…");
+        case "disconnect":
+            return I18n.tr("Trenne…");
+        case "forget":
+            return I18n.tr("Wird vergessen…");
+        case "failed":
+            return I18n.tr("Fehlgeschlagen");
+        case "done":
+            return root.doneKind === "connect" ? I18n.tr("Verbunden") : root.doneKind === "disconnect" ? I18n.tr("Getrennt") : "";
+        default:
+            return "";
+        }
+    }
+
     function wiredStateText(dev: var): string {
         if (dev.connected)
             return I18n.tr("Verbunden");
@@ -243,8 +287,6 @@ Singleton {
             return I18n.tr("Verbinde…");
         if (dev.state === "unavailable")
             return I18n.tr("Kein Kabel");
-        if (dev.state === "unmanaged")
-            return I18n.tr("Nicht verwaltet");
         return I18n.tr("Getrennt");
     }
 
@@ -273,6 +315,10 @@ Singleton {
         if (net.signal >= 25)
             return "network_wifi_2_bar";
         return "network_wifi_1_bar";
+    }
+
+    function bandOf(mhz: int): string {
+        return mhz >= 5925 ? "6 GHz" : mhz >= 5000 ? "5 GHz" : mhz > 0 ? "2.4 GHz" : "";
     }
 
     // nmcli -t trennt mit ':' und maskiert echte Doppelpunkte als '\:'
@@ -385,11 +431,11 @@ Singleton {
         command: ["sh", "-c",
             'export LC_ALL=C;'
             + ' echo "RADIO $(nmcli -t radio wifi)";'
-            + ' nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan ' + scan.rescan + ' | sed "s/^/AP /";'
+            + ' nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY,FREQ device wifi list --rescan ' + scan.rescan + ' | sed "s/^/AP /";'
             + ' nmcli -t -g UUID,TYPE connection show | while IFS=: read -r uuid type; do'
             + '   [ "$type" = "802-11-wireless" ] || continue;'
             + '   printf "PROFILE %s\t%s\n" "$uuid"'
-            + '     "$(nmcli -t -g connection.id,802-11-wireless.ssid,connection.timestamp connection show "$uuid" | tr "\\n" "\t")";'
+            + '     "$(nmcli -t -g connection.id,802-11-wireless.ssid,connection.timestamp,connection.autoconnect connection show "$uuid" | tr "\\n" "\t")";'
             + ' done;'
             + ' nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device | sed "s/^/DEV /";'
             + ' nmcli -t -f DEVICE,TYPE,STATE device | while IFS=: read -r dev type state; do'
@@ -402,6 +448,7 @@ Singleton {
                 const byName = {};      // SSID -> Eintrag
                 const profiles = [];
                 const wired = [];
+                let wifiDevice = "";
                 const ips = {};         // Geraet -> IPv4 (mit /Praefix)
 
                 for (const line of text.split("\n")) {
@@ -417,6 +464,7 @@ Singleton {
                             ssid,
                             signal: parseInt(f[2] ?? "0") || 0,
                             security: (f[3] ?? "").trim(),
+                            band: root.bandOf(parseInt(f[4] ?? "0") || 0),
                             active: (f[0] ?? "").trim() === "*",
                             inRange: true
                         };
@@ -434,11 +482,14 @@ Singleton {
                             uuid: f[0],
                             name: f[1],
                             ssid: f[2],
-                            timestamp: parseInt(f[3]) || 0
+                            timestamp: parseInt(f[3]) || 0,
+                            autoconnect: f[4] === "yes"
                         });
                     } else if (line.startsWith("DEV ")) {
                         const f = root.splitTerse(line.slice(4));
-                        if (f[1] !== "ethernet")
+                        if (f[1] === "wifi" && f[2] === "connected")
+                            wifiDevice = f[0];
+                        if (f[1] !== "ethernet" || f[2] === "unmanaged")  // z. B. vboxnet0
                             continue;
                         const state = f[2] ?? "";
                         // `veth*` sind Docker-Container-Interfaces (unmanaged),
@@ -453,7 +504,7 @@ Singleton {
                             connection: f[3] ?? "",
                             connected: state === "connected",
                             connecting: state.startsWith("connecting"),
-                            available: state !== "unavailable" && state !== "unmanaged"
+                            available: state !== "unavailable"
                         });
                     } else if (line.startsWith("IP ")) {
                         const f = line.slice(3).split(" ");
@@ -464,6 +515,7 @@ Singleton {
                 for (const dev of wired)
                     dev.ip = (ips[dev.device] ?? "").split("/")[0];
                 root.wired = wired;
+                root.wifiDevice = wifiDevice;
 
                 // Gespeicherte Netze ausserhalb der Reichweite trotzdem
                 // zeigen – sonst kann man sie weder aendern noch loeschen
@@ -473,6 +525,7 @@ Singleton {
                             ssid: p.ssid,
                             signal: 0,
                             security: "",
+                            band: "",
                             active: false,
                             inRange: false
                         };
@@ -499,6 +552,9 @@ Singleton {
                 root.loaded = true;
                 root.lastScan = Date.now();
 
+                if (root.detailDemand.active)
+                    detailProc.running = true;
+
                 if (scan.pending) {
                     scan.pending = false;
                     Qt.callLater(() => scan.running = true);
@@ -513,6 +569,41 @@ Singleton {
                         root.status += I18n.tr(" · unbrauchbares Profil entfernt");
                     }
                 }
+            }
+        }
+    }
+
+    // Mehrzeilig je Geraet, ohne Maskierung (-e no): Schluessel bis zum ersten ':'
+    Process {
+        id: detailProc
+
+        command: ["sh", "-c", "LC_ALL=C exec nmcli -t -e no -f GENERAL.DEVICE,GENERAL.HWADDR,CAPABILITIES.SPEED,IP4,IP6 device show"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = {};
+                let dev = null;
+                for (const line of text.split("\n")) {
+                    const i = line.indexOf(":");
+                    const key = line.slice(0, i).replace(/\[\d+\]$/, "");
+                    const value = line.slice(i + 1);
+                    if (key === "GENERAL.DEVICE")
+                        dev = out[value] = { mac: "", speed: "", gateway: "", ip4: [], ip6: [], dns: [] };
+                    if (!dev || value === "")
+                        continue;
+                    if (key === "GENERAL.HWADDR")
+                        dev.mac = value;
+                    else if (key === "CAPABILITIES.SPEED" && value !== "unknown")
+                        dev.speed = value.replace("Mb/s", "Mbit/s");
+                    else if (key === "IP4.GATEWAY")
+                        dev.gateway = value;
+                    else if (key === "IP4.ADDRESS")
+                        dev.ip4.push(value.split("/")[0]);
+                    else if (key === "IP6.ADDRESS" && !value.startsWith("fe80"))
+                        dev.ip6.push(value.split("/")[0]);
+                    else if (key === "IP4.DNS" || key === "IP6.DNS")
+                        dev.dns.push(value);
+                }
+                root.details = out;
             }
         }
     }

@@ -59,7 +59,8 @@ Item {
     onSourceChanged: {
         avatar.ready = false;
         if (avatar.source != "")
-            canvas.loadImage(avatar.source);
+            // gleich in Anzeigegroesse: die Canvas verkleinert ohne Glaetten
+            canvas.loadImage(avatar.source, Qt.size(avatar.width, avatar.height));
         canvas.requestPaint();
     }
     onShapeChanged: canvas.requestPaint()

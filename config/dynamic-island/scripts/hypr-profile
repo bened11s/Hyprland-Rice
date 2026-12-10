@@ -127,7 +127,8 @@ shell_exists() {
 shell_pids() {
     local name="$1" pid
     [ -n "$name" ] || return 0
-    for pid in $(pgrep -x qs 2>/dev/null); do
+    # unter NixOS heisst der Prozess nach dem Nix-Wrapper (comm: max. 15 Zeichen)
+    for pid in $(pgrep -x 'qs|\.quickshell-wra' 2>/dev/null); do
         if tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q -- "-c $name"; then
             echo "$pid"
         fi

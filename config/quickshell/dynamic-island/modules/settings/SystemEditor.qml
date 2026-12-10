@@ -169,7 +169,7 @@ Item {
             InfoLine {
                 label: I18n.tr("Pakete")
                 value: SystemInfo.packages > 0
-                    ? `${SystemInfo.packages} pacman` + (SystemInfo.hasFlatpak ? ` · ${SystemInfo.flatpaks} Flatpak` : "")
+                    ? `${SystemInfo.packages} ${SystemInfo.distroId === "nixos" ? "Nix" : "pacman"}` + (SystemInfo.hasFlatpak ? ` · ${SystemInfo.flatpaks} Flatpak` : "")
                     : ""
                 pending: !SystemInfo.loaded
             }

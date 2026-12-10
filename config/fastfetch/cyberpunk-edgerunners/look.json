@@ -1,0 +1,323 @@
+{
+  "version": 1,
+  "title": "Cyberpunk Edgerunners",
+  "palette": {
+    "primary": "#fcee0a",
+    "accent": "#ff003c",
+    "highlight": "#00f0ff",
+    "muted": "#788291"
+  },
+  "base": {
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+      "type": "none"
+    },
+    "display": {
+      "separator": " ▸ ",
+      "color": {
+        "keys": "@primary",
+        "separator": "@accent",
+        "output": "default"
+      },
+      "bar": {
+        "width": 14,
+        "char": {
+          "elapsed": "▰",
+          "total": "▱"
+        },
+        "border": {
+          "left": "",
+          "right": ""
+        },
+        "color": {
+          "elapsed": "@highlight",
+          "total": "@muted"
+        }
+      },
+      "percent": {
+        "type": [
+          "bar",
+          "num"
+        ]
+      }
+    }
+  },
+  "sizes": {
+    "config": {},
+    "compact": {
+      "patch": {
+        "display": {
+          "bar": {
+            "width": 8
+          },
+          "percent": {
+            "type": [
+              "bar"
+            ]
+          }
+        }
+      }
+    },
+    "mini": {
+      "patch": {
+        "display": {
+          "bar": null,
+          "percent": null
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "m": "break",
+      "sizes": {
+        "compact": false,
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "custom",
+        "format": "<@accent>▟▙</> <b @primary>EDGERUNNERS</> <@muted>//</> <b>NIGHT CITY</> <@muted>// NETWATCH UPLINK</> <@accent>▜▛</>"
+      },
+      "sizes": {
+        "compact": {
+          "format": "<@accent>▟▙</> <b @primary>EDGERUNNERS</> <@muted>//</> <b>NIGHT CITY</> <@accent>▜▛</>"
+        },
+        "mini": {
+          "format": "<@accent>▟▙</> <b @primary>EDGERUNNERS</> <@accent>▜▛</>"
+        }
+      }
+    },
+    {
+      "m": {
+        "type": "custom",
+        "format": "<@muted>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</>"
+      },
+      "sizes": {
+        "compact": {
+          "format": "<@muted>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</>"
+        },
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "custom",
+        "format": "<@accent>▌</><b @primary> IDENTITY</>"
+      },
+      "sizes": {
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "title",
+        "key": "  󰀄 HANDLE     ",
+        "format": "{user-name}@{host-name}"
+      },
+      "sizes": {
+        "mini": {
+          "key": "󰀄 ID "
+        }
+      }
+    },
+    {
+      "m": {
+        "type": "os",
+        "key": "  󰣇 FIRMWARE   ",
+        "format": "{pretty-name}"
+      },
+      "sizes": {
+        "mini": {
+          "key": "󰣇 SYS"
+        }
+      }
+    },
+    {
+      "m": {
+        "type": "kernel",
+        "key": "  󰒋 KERNEL     ",
+        "format": "{release}"
+      },
+      "sizes": {
+        "mini": {
+          "key": "󰒋 KRN"
+        }
+      }
+    },
+    {
+      "m": {
+        "type": "wm",
+        "key": "  󰕮 HUD        ",
+        "format": "{pretty-name}"
+      },
+      "sizes": {
+        "compact": false,
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "uptime",
+        "key": "  󱎫 JACKED IN  "
+      },
+      "sizes": {
+        "mini": {
+          "key": "󱎫 UP "
+        }
+      }
+    },
+    {
+      "m": {
+        "type": "packages",
+        "key": "  󰏗 SHARDS     ",
+        "format": "{all} slotted <@muted>({pacman} pacman · {flatpak-all} flatpak)</>"
+      },
+      "sizes": {
+        "compact": {
+          "format": "{all} slotted"
+        },
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "custom",
+        "format": "<@accent>▌</><b @primary> CYBERWARE</>"
+      },
+      "sizes": {
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "cpu",
+        "key": "  󰻠 SANDEVISTAN",
+        "format": "{name}"
+      },
+      "sizes": {
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "gpu",
+        "key": "  󰍛 KIROSHI    ",
+        "format": "{name}",
+        "hideType": "integrated"
+      },
+      "sizes": {
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "memory",
+        "key": "  󰘚 RAM        ",
+        "format": "{percentage-bar} {used} / {total}"
+      },
+      "sizes": {
+        "mini": {
+          "key": "󰘚 RAM",
+          "format": "{used} / {total}"
+        }
+      }
+    },
+    {
+      "m": {
+        "type": "disk",
+        "key": "  󰋊 DATASHARD  ",
+        "format": "{size-percentage-bar} {size-used} / {size-total}",
+        "folders": "/"
+      },
+      "sizes": {
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "custom",
+        "format": "<@accent>▌</><b @primary> NETRUNNER</>"
+      },
+      "sizes": {
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "shell",
+        "key": "  󰆍 DAEMON     ",
+        "format": "{pretty-name} {version}"
+      },
+      "sizes": {
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "terminal",
+        "key": "  󰄛 CYBERDECK  ",
+        "format": "{pretty-name}"
+      },
+      "sizes": {
+        "compact": false,
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "media",
+        "key": "  󰎈 89.7 GROWL ",
+        "format": "{combined:-43}"
+      },
+      "sizes": {
+        "compact": {
+          "format": "{combined:-31}"
+        },
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "custom",
+        "format": "<@muted>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</>"
+      },
+      "sizes": {
+        "compact": {
+          "format": "<@muted>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</>"
+        },
+        "mini": false
+      }
+    },
+    {
+      "m": {
+        "type": "custom",
+        "format": "<@muted>[</><@accent>■</><@muted>]</> <@highlight>HUMANITY</><@muted>:</> <b>STABLE</>   <@muted>// ☾ SEE YOU ON THE MOON</>"
+      },
+      "sizes": {
+        "compact": {
+          "format": "<@muted>[</><@accent>■</><@muted>]</> <@highlight>HUMANITY</><@muted>:</> <b>STABLE</>"
+        },
+        "mini": {
+          "format": "<@muted>[</><@accent>■</><@muted>]</> <b>HUMANITY STABLE</>"
+        }
+      }
+    },
+    {
+      "m": {
+        "type": "colors",
+        "symbol": "block"
+      },
+      "sizes": {
+        "compact": false,
+        "mini": false
+      }
+    }
+  ],
+  "generated": {
+    "config": "3b3c3ccb54f7a6bfa08545ecbf86923af0cf67ab91e94f07c82118e9e57576a3",
+    "compact": "95e7e9916b6ffdfaa4d928bf09b81e6dd19dfd1daf417739e1d6b77ab7cbd64a",
+    "mini": "70462ada07bc91a7e5606f2938589ac99a7473ef1f856f037ec7695cadcc6478"
+  }
+}

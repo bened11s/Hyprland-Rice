@@ -1,0 +1,91 @@
+// LORD OF THE MYSTERIES // TAROT CLUB // ABOVE THE GRAY FOG
+// Gewaehlt von ~/.config/fish/functions/fastfetch.fish (__terminal_look), wenn das
+// Wallpaper in ~/Pictures/Wallpapers/Lord-of-the-Mysteries liegt; Logo zufaellig aus Pictures/.
+// Farben: Gold 38;2;212;175;55 · Blutmond 38;2;196;30;58 · Nebel 38;2;150;150;165
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "none"
+    },
+    "display": {
+        "separator": " ▸ ",
+        "color": {
+            "keys": "38;2;212;175;55",
+            "separator": "38;2;196;30;58",
+            "output": "default"
+        },
+        "bar": {
+            "width": 12,
+            "char": {
+                "elapsed": "◆",
+                "total": "◇"
+            },
+            "border": {
+                "left": "",
+                "right": ""
+            },
+            "color": {
+                "elapsed": "38;2;196;30;58",
+                "total": "38;2;150;150;165"
+            }
+        },
+        "percent": {
+            "type": ["bar", "num"]
+        }
+    },
+    "modules": [
+        "break",
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;196;30;58m◈\u001b[0m \u001b[1;38;2;212;175;55mLORD OF THE MYSTERIES\u001b[0m \u001b[38;2;150;150;165m//\u001b[0m \u001b[1mTAROT CLUB\u001b[0m \u001b[38;2;150;150;165m// ABOVE THE GRAY FOG\u001b[0m \u001b[38;2;196;30;58m◈\u001b[0m"
+        },
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;150;150;165m────────────────────────\u001b[0m \u001b[38;2;212;175;55m✦\u001b[0m \u001b[38;2;150;150;165m─────────────────────────\u001b[0m"
+        },
+
+        // ── THE FOOL ──────────────────────────────────────────
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;196;30;58m▌\u001b[0m\u001b[1;38;2;212;175;55m THE FOOL\u001b[0m"
+        },
+        { "type": "title", "key": "  󰀄 HONORIFIC   ", "format": "{user-name}@{host-name}" },
+        { "type": "os", "key": "  󰣇 PATHWAY     ", "format": "{pretty-name}" },
+        { "type": "kernel", "key": "  󰒋 SEQUENCE    ", "format": "{release}" },
+        { "type": "wm", "key": "  󰕮 SEFIRAH     ", "format": "{pretty-name}" },
+        { "type": "uptime", "key": "  󱎫 AWAKENED    " },
+        { "type": "packages", "key": "  󰏗 ARTIFACTS   ", "format": "{all} sealed \u001b[38;2;150;150;165m({pacman} pacman · {flatpak-all} flatpak)\u001b[0m" },
+
+        // ── BEYONDER ──────────────────────────────────────────
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;196;30;58m▌\u001b[0m\u001b[1;38;2;212;175;55m BEYONDER\u001b[0m"
+        },
+        { "type": "cpu", "key": "  󰻠 SPIRITUALITY", "format": "{name}" },
+        { "type": "gpu", "key": "  󰍛 SPIRIT EYE  ", "format": "{name}", "hideType": "integrated" },
+        { "type": "memory", "key": "  󰘚 DIGESTION   ", "format": "{percentage-bar} {used} / {total}" },
+        { "type": "disk", "key": "  󰋊 ARCHIVE     ", "format": "{size-percentage-bar} {size-used} / {size-total}", "folders": "/" },
+
+        // ── TAROT CLUB ────────────────────────────────────────
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;196;30;58m▌\u001b[0m\u001b[1;38;2;212;175;55m TAROT CLUB\u001b[0m"
+        },
+        { "type": "shell", "key": "  󰆍 INCANTATION ", "format": "{pretty-name} {version}" },
+        { "type": "terminal", "key": "  󰄛 ALTAR       ", "format": "{pretty-name}" },
+        { "type": "media", "key": "  󰎈 HYMN        ", "format": "{combined:-42}" },
+
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;150;150;165m────────────────────────\u001b[0m \u001b[38;2;212;175;55m✦\u001b[0m \u001b[38;2;150;150;165m─────────────────────────\u001b[0m"
+        },
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;150;150;165m[\u001b[0m\u001b[38;2;196;30;58m☾\u001b[0m\u001b[38;2;150;150;165m]\u001b[0m \u001b[38;2;212;175;55mCRIMSON MOON\u001b[0m   \u001b[38;2;150;150;165m//\u001b[0m \u001b[3;38;2;150;150;165mThe Fool that does not belong to this era\u001b[0m"
+        },
+        {
+            "type": "colors",
+            "symbol": "block"
+        }
+    ]
+}

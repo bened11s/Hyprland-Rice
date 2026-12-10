@@ -46,6 +46,25 @@ PanelWindow {
                                     || (DesktopWidgets.settings.pause === "fenster" && win.hasWindows)
     readonly property bool active: Scenes.editing || !win.covered
 
+    // Hyprland 0.57: Eine bottom-Ebene, die unter einem Vollbild gemappt wird,
+    // bekommt alpha 0 und nach dem Vollbild nie wieder 1 (nachgeholt wird nur
+    // fuer top). Passiert bei jedem Reload/Neustart waehrend eines Spiels –
+    // dann einmal neu mappen, sobald der Monitor kein Vollbild mehr zeigt.
+    // Beim Anlegen ist der Stand unsicher (lastIpcObject evtl. noch leer),
+    // daher gilt das Fenster erst einmal als betroffen.
+    property bool mappedUnderFs: true
+    property bool remapping: false
+    visible: !win.remapping
+    function checkRemap(): void {
+        if (!win.mappedUnderFs || win.fullscreen || win.remapping)
+            return;
+        win.mappedUnderFs = false;
+        win.remapping = true;
+        Qt.callLater(() => win.remapping = false);
+    }
+    onFullscreenChanged: win.checkRemap()
+    Component.onCompleted: Qt.callLater(win.checkRemap)
+
     screen: win.modelData
     WlrLayershell.layer: win.editing ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.namespace: "dynamic-island-desktop"

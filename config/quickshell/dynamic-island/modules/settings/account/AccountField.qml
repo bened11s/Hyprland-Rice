@@ -15,9 +15,14 @@ Rectangle {
     readonly property alias text: input.text
     signal accepted()
     signal editingFinished()
+    signal escaped()
 
     function clear(): void {
         input.text = "";
+    }
+
+    function focusInput(): void {
+        input.forceActiveFocus();
     }
 
     implicitWidth: 220
@@ -55,6 +60,7 @@ Rectangle {
         Keys.onEscapePressed: event => {
             input.text = field.value;
             input.focus = false;
+            field.escaped();
             event.accepted = true;
         }
 
