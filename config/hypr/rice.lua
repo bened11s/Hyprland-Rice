@@ -314,6 +314,19 @@ hl.window_rule({
 	rounding = 0,
 })
 
+-- Vorschau der Boot-Animationen: eigenes kleines Fenster, schwarz
+hl.window_rule({
+	match = { class = "org.quickshell", title = "dynamic-island-splash" },
+	float = true,
+	center = true,
+	size = "620 500",
+	opaque = true,
+	no_blur = true,
+	no_shadow = true,
+	border_size = 0,
+	rounding = 0,
+})
+
 -- Spiele: kein Tearing-Limit, kein Idle
 hl.window_rule({
 	match = { class = "(steam_app_(default|[0-9]+))|gamescope" },

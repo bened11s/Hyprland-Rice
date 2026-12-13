@@ -24,6 +24,22 @@ Singleton {
     readonly property size minimumSize: Qt.size(520, 520)
     property size cardSize: root.defaultSize
 
+    // Vorschau einer Animation (modules/settings/SplashPreviewWindow.qml).
+    // { kind: "start"|"aus"|"neustart", name, dir, title } oder null.
+    property var preview: null
+
+    function showPreview(kind: string, name: string, title: string): void {
+        if (name === "")
+            return;
+        const dir = kind === "start" ? "/usr/share/plymouth/themes/" + name
+                                    : "/usr/local/share/boot-splash/" + kind + "-" + name;
+        root.preview = { kind, name, dir, title };
+    }
+
+    function closePreview(): void {
+        root.preview = null;
+    }
+
     function rememberSize(size: size): void {
         const w = Math.round(Math.max(root.minimumSize.width, size.width));
         const h = Math.round(Math.max(root.minimumSize.height, size.height));

@@ -58,6 +58,7 @@ ShellRoot {
     Bar {}
     Osd {}
     SettingsWindow {}
+    SplashPreviewWindow {}
     MonitorWindow {}
     Lock {}
     IdleDim {}

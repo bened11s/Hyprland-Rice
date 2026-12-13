@@ -23,6 +23,45 @@ Singleton {
     property bool installing: false
     // Meldung des Installers, wenn etwas schiefging
     property string error: ""
+    // Schluessel -> Animationen, die es auf diesem Rechner gibt. Aus dem
+    // System gelesen, damit selbst hinzugefuegte (import.sh) mit auftauchen.
+    property var themes: ({ bootSplash: [], exitSplash: [], rebootSplash: [] })
+    // Eigene Animation wird gerade gebaut
+    property bool importing: false
+    property string importStatus: ""
+
+    // "aus-punkte" -> "Punkte", "netz" -> "Netz"
+    function labelOf(look: string): string {
+        return String(look).replace(/^(aus|neustart)-/, "").split("-").filter(part => part !== "")
+            .map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+    }
+
+    function namesOf(key: string): var {
+        return root.themes[key] ?? [];
+    }
+
+    function labelsOf(key: string): var {
+        const out = {};
+        for (const look of root.namesOf(key))
+            out[look] = root.labelOf(look);
+        return out;
+    }
+
+    // Eigene Animation aus Datei oder YouTube-Link (fragt nach dem Passwort,
+    // baut nur Bilder; gesetzt wird sie danach ueber die Auswahl)
+    function add(source: string): void {
+        const what = source.trim();
+        if (root.importing || what === "")
+            return;
+        root.importing = true;
+        root.importStatus = "";
+        root.error = "";
+        importer.exec(["sh", "-c", root.importScript + " " + root.quote(what)]);
+    }
+
+    function quote(text: string): string {
+        return "'" + text.replace(/'/g, "'\\''") + "'";
+    }
 
     // Repo-Wurzel ueber den Symlink ~/.config/hypr -> <repo>/config/hypr;
     // dort liegt arch/boot-splash/install.sh. `~` wird von der Shell des
@@ -30,6 +69,8 @@ Singleton {
     // darf der Pfad nicht erst als root aufgeloest werden.
     readonly property string installScript: "d=$(dirname \"$(dirname \"$(readlink -f ~/.config/hypr)\")\"); "
         + "exec pkexec \"$d/arch/boot-splash/install.sh\""
+    readonly property string importScript: "d=$(dirname \"$(dirname \"$(readlink -f ~/.config/hypr)\")\"); "
+        + "exec pkexec \"$d/arch/boot-splash/import.sh\""
 
     // Fragt ueber Polkit nach dem Passwort
     function set(key: string, look: string): void {
@@ -52,6 +93,8 @@ Singleton {
         probe.running = true;
         python.running = false;
         python.running = true;
+        listing.running = false;
+        listing.running = true;
     }
 
     Component.onCompleted: root.check()
@@ -84,6 +127,53 @@ Singleton {
                 const [boot, exit, reboot] = text.trim().split("\n");
                 root.looks = { bootSplash: boot, exitSplash: exit, rebootSplash: reboot };
             }
+        }
+    }
+
+    Process {
+        id: listing
+
+        // Nur Verzeichnisse mit einem 0.png sind spielbar; Plymouth-Themes
+        // heissen wie ihr Ordner, die Ausschalt-/Neustart-Folgen liegen mit
+        // Praefix unter /usr/local/share/boot-splash
+        command: ["sh", "-c",
+            "for d in /usr/share/plymouth/themes/*/0.png; do [ -e \"$d\" ] && basename \"$(dirname \"$d\")\"; done; "
+            + "echo ---; "
+            + "for d in /usr/local/share/boot-splash/aus-*/0.png; do [ -e \"$d\" ] && basename \"$(dirname \"$d\")\"; done; "
+            + "echo ---; "
+            + "for d in /usr/local/share/boot-splash/neustart-*/0.png; do [ -e \"$d\" ] && basename \"$(dirname \"$d\")\"; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const [boot, exit, reboot] = text.split("\n---\n");
+                const lines = part => (part ?? "").split("\n").filter(line => line !== "");
+                root.themes = {
+                    bootSplash: lines(boot),
+                    exitSplash: lines(exit).map(name => name.replace(/^aus-/, "")),
+                    rebootSplash: lines(reboot).map(name => name.replace(/^neustart-/, ""))
+                };
+            }
+        }
+    }
+
+    Process {
+        id: importer
+
+        stderr: StdioCollector {
+            id: importProblem
+        }
+        stdout: StdioCollector {
+            id: importOutput
+        }
+        onExited: code => {
+            root.importing = false;
+            if (code === 0) {
+                const last = importOutput.text.trim().split("\n").pop() ?? "";
+                root.importStatus = last.replace(/^fertig: /, "");
+            } else if (code !== 126 && code !== 127) {
+                const line = (importProblem.text.trim() || importOutput.text.trim()).split("\n").filter(l => l !== "").pop() ?? "";
+                root.error = line.replace(/^.*(import\.sh|sh): /, "");
+            }
+            root.check();
         }
     }
 

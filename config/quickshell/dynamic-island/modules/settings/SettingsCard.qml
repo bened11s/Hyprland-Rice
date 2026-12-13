@@ -335,10 +335,6 @@ Surface {
                 // Schluessel, die woanders bedient werden (meta.hidden)
                 if (meta?.hidden)
                     continue;
-                // Zeilen, die nur ohne etwas erscheinen (meta.unless) – etwa
-                // das Einrichten der Animationen, solange `boot-splash` fehlt
-                if ((meta?.unless ?? "") === "bootSplash" && BootSplash.available)
-                    continue;
                 const live = card.liveOptions(meta);
                 // Auswahl, die es auf diesem Rechner nicht gibt
                 if (live?.options.length === 0)
@@ -397,7 +393,8 @@ Surface {
         case "batteries":
             return { options: Power.targetChoices, labels: Power.targetLabels };
         case "bootSplash":
-            return { options: BootSplash.looks[meta.splash] ? Object.keys(meta.labels) : [], value: BootSplash.looks[meta.splash] };
+            // Liste aus dem System, damit eigene Animationen (import.sh) dabei sind
+            return { options: BootSplash.namesOf(meta.splash), labels: BootSplash.labelsOf(meta.splash), value: BootSplash.looks[meta.splash] };
         case "loginStyles":
             return { options: LoginScreen.styles };
         case "screens":

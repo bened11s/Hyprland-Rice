@@ -400,14 +400,13 @@ Singleton {
             splash: "rebootSplash",
             labels: { "kreisel": "Kreisel", "neuaufbau": "Neuaufbau", "netzwelle": "Netzwelle" }
         },
-        // Unter Arch/CachyOS fehlt `boot-splash` ohne arch/boot-splash/install.sh;
-        // dann steht hier der Knopf dafuer (sonst ist die Zeile weg, meta.unless)
+        // Vorschau und eigene Animationen (Datei oder YouTube-Link); die
+        // Zeile steht immer, der Editor richtet notfalls `boot-splash` ein
         "appearance.splashSetup": {
             group: "Start und Ausschalten",
             title: "Eigene Animationen",
-            desc: "Plymouth-Animationen des Rice einrichten, baut die initramfs neu",
-            editor: "splash",
-            unless: "bootSplash"
+            desc: "Vorschau ansehen, Animation aus Datei oder YouTube-Link hinzufügen",
+            editor: "splash"
         },
         // Kopf der Seite Aussehen (modules/settings/wallpaper/WallpaperHero.qml):
         // das gesetzte Bild gross, Knoepfe Wallpaper/Farben – nur Anker

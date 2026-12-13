@@ -123,6 +123,14 @@ Settings > Appearance > "Eigene Animationen" > "Einrichten" (asks for your
 password, rebuilds the initramfs). Afterwards the rows above choose the boot,
 shutdown and reboot animation.
 
+The same row previews the three animations in a small window and adds your own
+from a video, GIF or still image (`Aus Datei …`) or a YouTube link
+(`yt-dlp` + `ffmpeg`, installed above): 20 images per second, at most 150
+images, longest side 720 px – that keeps the boot-time memory small. The
+imported animation appears in "Animation beim Hochfahren"; picking it sets the
+Plymouth theme and rebuilds the initramfs. Remove one with
+`sudo rm -r /usr/share/plymouth/themes/<name>`.
+
 ### Shell only
 
 Keep your own `hyprland.lua` and take just the notch: `./install.sh --shell-only`
