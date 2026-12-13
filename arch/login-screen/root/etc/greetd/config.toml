@@ -1,0 +1,7 @@
+[terminal]
+vt = 1
+
+[default_session]
+# ins Journal statt auf tty1, sonst blitzen die Meldungen beim Anmelden auf
+command = "systemd-cat -t login-screen dbus-run-session /usr/local/lib/login-screen/greeter"
+user = "greeter"

@@ -1,0 +1,34 @@
+#!/bin/bash
+# boot-splash [name] | aus [name] | neustart [name]: Animation zeigen oder setzen.
+# Start: Plymouth-Theme in der initramfs. Rest: /var/lib/boot-splash-*, gelesen
+# von exit-animation.
+set -euo pipefail
+frames=/usr/local/share/boot-splash
+case ${1:-} in
+    aus) kind=aus look=punkte dir=$frames/aus-; shift ;;
+    neustart) kind=neustart look=kreisel dir=$frames/neustart-; shift ;;
+    *) kind="" look=netz dir=/usr/share/plymouth/themes/ ;;
+esac
+if [ -n "$kind" ]; then
+    saved=$(cat "/var/lib/boot-splash-$kind" 2>/dev/null || true)
+else
+    saved=$(plymouth-set-default-theme)
+    # beim Einrichten nur eine schon gewaehlte eigene Animation behalten
+    if [ "${1:-}" = --apply ] && [ ! -f "$dir$saved/0.png" ]; then saved=""; fi
+fi
+if [ -n "$saved" ] && [ -d "$dir$saved" ]; then look=$saved; fi
+case ${1:-} in
+    "") echo "$look"; exit ;;
+    --apply) ;;
+    *[!a-z-]*) echo "ungueltiger Name: $1" >&2; exit 2 ;;
+    *) look=$1 ;;
+esac
+[ -d "$dir$look" ] || { echo "gibt es nicht: $look" >&2; exit 2; }
+[ "$(id -u)" = 0 ] || exec pkexec /usr/local/bin/boot-splash ${kind:+"$kind"} "$1"
+if [ -n "$kind" ]; then
+    echo "$look" > "/var/lib/boot-splash-$kind"
+    chmod 644 "/var/lib/boot-splash-$kind"
+else
+    plymouth-set-default-theme "$look"
+    mkinitcpio -P
+fi

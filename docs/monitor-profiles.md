@@ -50,7 +50,7 @@ monitor-profile match         # Name des passenden Profils (leer = keins)
 monitor-profile next
 ```
 
-Das Skript liegt unter `~/.config/hypr/scripts/monitor-profile`; `install.sh`
+Das Skript liegt unter `~/.config/dynamic-island/scripts/monitor-profile`; `install.sh`
 verlinkt es zusätzlich nach `~/.local/bin/monitor-profile`.
 
 ## Wie angewendet wird

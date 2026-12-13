@@ -234,7 +234,7 @@ Singleton {
     // ein Scratchpad über dem Vollbild offen, zählt dessen Inhalt: dann
     // darf auf dem Monitor wieder etwas auf.
     //
-    // Ursprung: simple.lua bindet SUPER allein (beim Loslassen) auf
+    // Ursprung: rice.lua bindet SUPER allein (beim Loslassen) auf
     // `ipc call launcher toggle`. Ein Spiel greift sich die Tastatur; die
     // SUPER-Freigabe erreicht Hyprland erst, wenn das Fenster schon steht,
     // und der Bind feuert, ohne dass jemand etwas gedrückt hat.
@@ -429,7 +429,7 @@ Singleton {
             root.request("clipboard", true);
         }
 
-        // Untermenues der Notch (Tastenkuerzel in hypr/profiles/simple.lua)
+        // Untermenues der Notch (Tastenkuerzel in hypr/rice.lua)
         function media(): void {
             root.request("media", true);
         }

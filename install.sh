@@ -19,6 +19,7 @@
 #
 #   ./install.sh                 einrichten (fragt vorher nach)
 #   ./install.sh --copy          Dateien kopieren statt verlinken
+#   ./install.sh --shell-only    nur die Shell, die eigene Hyprland-Config bleibt
 #   ./install.sh --extras        auch hyprlock, nvim, spicetify, spotify-launcher
 #   ./install.sh --install-deps  fehlende Pakete gleich mitinstallieren
 #   ./install.sh --check         nur pruefen, nichts aendern
@@ -47,16 +48,18 @@ INSTALL_DEPS=0
 ASSUME_YES=0
 COPY=0
 EXTRAS=0
+SHELL_ONLY=0
 MONITORS_ONLY=0
 FAILED=0
 PATH_HINT=0
+# NixOS mit dem Modul aus flake.nix: CLI und Rust-Helfer liegen fertig im System
+NIX_CLI=/run/current-system/sw/bin/dynamic-island
 
 # Was aus config/ nach ~/.config gehoert (Pfade relativ zu beiden)
 DEPLOY_PATHS=(hypr quickshell/dynamic-island dynamic-island)
 # Optional (--extras): eigene Configs, die die Notch nicht braucht. Auf einem
 # fremden Rechner ersetzen sie dessen nvim/spicetify, darum nicht standardmaessig.
-# caelestia/cli.json gehoert nur zum Profil "caelestia".
-EXTRA_PATHS=(hyprlock nvim spicetify spotify-launcher.conf caelestia/cli.json)
+EXTRA_PATHS=(hyprlock nvim spicetify spotify-launcher.conf)
 
 # ---------------------------------------------------------------- Ausgabe ---
 c_reset=$'\033[0m'; c_blue=$'\033[1;34m'; c_green=$'\033[1;32m'
@@ -82,6 +85,7 @@ install.sh — richtet den Dynamic-Island-Rice auf diesem Rechner ein.
 
   ./install.sh                 einrichten (fragt vorher nach)
   ./install.sh --copy          Dateien kopieren statt verlinken
+  ./install.sh --shell-only    nur die Shell, die eigene Hyprland-Config bleibt
   ./install.sh --extras        auch hyprlock, nvim, spicetify, spotify-launcher
   ./install.sh --install-deps  fehlende Pakete gleich mitinstallieren
   ./install.sh --check         nur pruefen, nichts aendern
@@ -98,6 +102,7 @@ while [ $# -gt 0 ]; do
         --install-deps) INSTALL_DEPS=1 ;;
         --copy) COPY=1 ;;
         --extras) EXTRAS=1 ;;
+        --shell-only) SHELL_ONLY=1; DEPLOY_PATHS=(quickshell/dynamic-island dynamic-island) ;;
         --monitors) MONITORS_ONLY=1 ;;
         -y|--yes) ASSUME_YES=1 ;;
         -h|--help) usage; exit 0 ;;
@@ -118,13 +123,13 @@ ki_warnung() {
     cat <<EOF
 
   Was es aendert:
-    - verlinkt hypr/, quickshell/dynamic-island/ und dynamic-island/ aus
-      config/ nach ~/.config (mit --copy stattdessen kopieren); was dort im
-      Weg liegt, wandert vorher nach ~/backups/
+    - verlinkt aus config/ nach ~/.config: ${DEPLOY_PATHS[*]}
+      (mit --copy stattdessen kopieren); was dort im Weg liegt, wandert
+      vorher nach ~/backups/
 EOF
     [ "$EXTRAS" = 1 ] && printf '    - dazu (--extras): %s\n' "${EXTRA_PATHS[*]}"
     cat <<EOF
-    - Symlinks in ~/.local/bin (dynamic-island, hypr-profile, theme-set)
+    - Symlinks in ~/.local/bin (dynamic-island, theme-set)
       und in ~/.config/fish/completions
     - baut die Rust-Helfer und legt sie nach ~/.local/bin (nur mit cargo)
     - legt Verzeichnisse an (~/.local/state/$SHELL_NAME, ~/.cache/$SHELL_NAME,
@@ -133,7 +138,8 @@ EOF
       (vorhandene Dateien bleiben)
     - erzeugt ein Farbschema, falls keines da ist — das schreibt auch
       Farben nach Hyprland, GTK, Qt, btop, cava und Discord
-    - legt ~/.config/hypr/profile an, falls es fehlt
+EOF
+    [ "$SHELL_ONLY" = 1 ] || cat <<EOF
     - schreibt die angeschlossenen Monitore nach ~/.config/hypr/monitors.lua,
       falls es die Datei nicht gibt (nur wenn Hyprland laeuft)
 EOF
@@ -192,7 +198,10 @@ copy_tracked() {  # copy_tracked <rel> <ziel> — config/<rel> nach <ziel> kopie
     # ueberschreiben oder es aufblaehen. Ohne Git (z. B. Zip) alles kopieren.
     local rel="$1" dst="$2" f n=0
     if ! git -C "$REPO_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-        run cp -a "$SRC_DIR/$rel/." "$dst/"
+        # ohne -a: im Nix-Store ist alles schreibgeschuetzt und von 1970 – mit
+        # gleichem Datum hielte Qt nach einem Update seinen QML-Cache fuer aktuell
+        run cp -r "$SRC_DIR/$rel/." "$dst/"
+        run chmod -R u+w "$dst"
         return
     fi
     while IFS= read -r -d '' f; do
@@ -246,7 +255,7 @@ deploy() {
         # Erneuter Lauf mit --copy (z. B. nach einem `git pull`): die fruehere
         # Kopie NICHT wegraeumen, sonst landen die gitignorten Dateien, die erst
         # hier entstanden sind (shell.json, keybinds.json, scenes.json,
-        # hypr/profile, hypr/scheme/*), im Backup und die Einstellungen sind
+        # hypr/scheme/*), im Backup und die Einstellungen sind
         # scheinbar weg. Stattdessen nur die Repo-Dateien drueberlegen.
         if [ "$COPY" = 1 ] && [ -d "$src" ] && [ -d "$dst" ] && [ ! -L "$dst" ] \
            && grep -qxF "$rel" "$COPY_MARKER" 2>/dev/null; then
@@ -335,9 +344,9 @@ declare -A NEEDED=(
     [magick]=imagemagick
     # Medien-Karte und Medientasten
     [playerctl]=playerctl
-    # Lautstaerketasten (hypr/hyprland/keybinds.lua, Profile)
+    # Lautstaerketasten (hypr/rice.lua)
     [wpctl]=wireplumber
-    # Lockscreen-Screenshot (Lock.qml) und hypr/scripts/session-exit.sh
+    # Lockscreen-Screenshot (Lock.qml) und dynamic-island/scripts/session-exit.sh
     [jq]=jq
 )
 
@@ -558,17 +567,18 @@ check_notifications() {
 link_files() {
     step "Befehle und Completions verlinken"
     # Der Symlink bleibt: Themes.qml findet ueber ihn die Farbschemata (bin/../src)
-    if [ -x "$DI_DIR/bin/dynamic-island-rs" ]; then
+    if [ -x "$NIX_CLI" ]; then
+        link "$NIX_CLI" "$BIN_DIR/dynamic-island"
+    elif [ -x "$DI_DIR/bin/dynamic-island-rs" ]; then
         link "$DI_DIR/bin/dynamic-island-rs" "$BIN_DIR/dynamic-island"
     else
         link "$DI_DIR/bin/dynamic-island" "$BIN_DIR/dynamic-island"
     fi
-    link "$DI_DIR/scripts/hypr-profile" "$BIN_DIR/hypr-profile"
     link "$DI_DIR/scripts/theme-set" "$BIN_DIR/theme-set"
     # Bildschirm-Profile (config/hypr ist ins Home verlinkt, ~/.local/bin macht
     # den Befehl von ueberall erreichbar)
-    if [ -x "$CONFIG_DIR/hypr/scripts/monitor-profile" ]; then
-        link "$CONFIG_DIR/hypr/scripts/monitor-profile" "$BIN_DIR/monitor-profile"
+    if [ -x "$DI_DIR/scripts/monitor-profile" ]; then
+        link "$DI_DIR/scripts/monitor-profile" "$BIN_DIR/monitor-profile"
     fi
     if command -v fish >/dev/null 2>&1; then
         link "$DI_DIR/completions/dynamic-island.fish" "$CONFIG_DIR/fish/completions/dynamic-island.fish"
@@ -691,7 +701,7 @@ kitty_setup() {
         # Ein frueherer Symlink zeigt auf die Quelle selbst – cp wuerde scheitern
         [ -L "$dst" ] && run rm -f "$dst"
         run mkdir -p "$(dirname "$dst")"
-        run cp "$src" "$dst"
+        run install -m644 "$src" "$dst"
         ok "$(short "$dst") kopiert"
     else
         link "$src" "$dst"
@@ -717,6 +727,10 @@ RUST_HELPERS=(dynamic-island-idle dynamic-island-bluetooth-agent dynamic-island-
 
 build_helpers() {
     step "Rust-Helfer bauen"
+    if [ -x "$NIX_CLI" ]; then
+        skip "kommen aus der Flake"
+        return 0
+    fi
     if ! command -v cargo >/dev/null 2>&1; then
         warn "cargo fehlt, die Shell nimmt die Python-Helfer"
         return 0
@@ -745,6 +759,10 @@ build_helpers() {
 
 check_helpers() {
     step "Rust-Helfer"
+    if [ -x "$NIX_CLI" ]; then
+        ok "aus der Flake"
+        return 0
+    fi
     local helper
     for helper in "${RUST_HELPERS[@]}"; do
         if [ -x "$BIN_DIR/$helper" ]; then
@@ -859,33 +877,7 @@ seed_scheme() {
     fi
 }
 
-# ------------------------------------------------------- 6. Hypr-Profil ---
-hypr_profile() {
-    step "Hyprland-Profil"
-    local pf="$CONFIG_DIR/hypr/profile"
-    if [ ! -d "$CONFIG_DIR/hypr" ]; then
-        # Bei --dry-run hat deploy() nur angekuendigt, nichts angelegt
-        if [ "$DRY_RUN" = 1 ] && [ "$CHECK_ONLY" = 0 ]; then
-            skip "wuerde nach dem Verteilen das Profil 'simple' setzen"
-        else
-            fail "~/.config/hypr fehlt — install.sh ohne --check laufen lassen"
-        fi
-        return 0
-    fi
-    if [ -f "$pf" ]; then
-        skip "aktives Profil: $(cat "$pf")"
-    elif [ "$DRY_RUN" = 1 ]; then
-        printf '  %s[dry-run]%s Profil simple nach %s\n' "$c_dim" "$c_reset" "$(short "$pf")"
-    else
-        printf simple > "$pf"
-        ok "Profil auf 'simple' gesetzt (= Dynamic Island)"
-    fi
-    [ -d "$CONFIG_DIR/quickshell/$SHELL_NAME" ] \
-        && ok "Shell-Config ~/.config/quickshell/$SHELL_NAME gefunden" \
-        || fail "Shell-Config ~/.config/quickshell/$SHELL_NAME fehlt"
-}
-
-# ------------------------------------------------------- 6b. Monitore ---
+# ------------------------------------------------------- 6. Monitore ---
 # Welche Bildschirme ein Rechner hat, steht in hypr/monitors.lua (git-ignoriert,
 # Vorlage monitors.example.lua). Laeuft Hyprland gerade, wird sie aus den
 # angeschlossenen Monitoren erzeugt: Aufloesung, Position und Skalierung wie
@@ -988,12 +980,19 @@ summary() {
         printf '\n  %sDer Befehl dynamic-island geht erst in einem NEUEN Terminal%s\n' "$c_yellow" "$c_reset"
         printf '  %s(oder in diesem nach: source ~/.bashrc  bzw.  exec $SHELL).%s\n' "$c_yellow" "$c_reset"
     fi
+    if [ "$SHELL_ONLY" = 1 ]; then
+        cat <<EOF
+
+  In deine Hyprland-Config gehoeren noch der Start der Shell und Tasten dafuer,
+  Vorlage: README, "Shell only" / "Nur die Shell".
+EOF
+        return 0
+    fi
     cat <<EOF
 
   Weiter geht es mit:
     hyprctl reload                 Hyprland-Config neu laden
     dynamic-island shell -d        Shell starten
-    hypr-profile status            Profil und Shell pruefen
     dynamic-island wallpaper -r    zufaelliges Wallpaper + Farbschema
 
   In der Shell:
@@ -1003,8 +1002,6 @@ summary() {
                                    dort laesst sich jedes Leisten-Teil abschalten.
     Wallpaper / Theme              ">wallpaper" bzw. ">theme" im Launcher
     WLAN                           Pfeil auf der Wi-Fi-Kachel
-
-  Profile wechseln:  CTRL + SUPER + SHIFT + P   (oder hypr-profile toggle)
 
   Wenn die Helligkeit nicht reagiert: am Laptop laeuft sie ueber
   brightnessctl, an externen Monitoren ueber DDC/CI (ddcutil). Ob deine
@@ -1020,7 +1017,7 @@ EOF
 check_links() {
     step "Befehle und Completions"
     local f short
-    local -a files=("$BIN_DIR/dynamic-island" "$BIN_DIR/hypr-profile" "$BIN_DIR/theme-set")
+    local -a files=("$BIN_DIR/dynamic-island" "$BIN_DIR/theme-set")
     command -v fish >/dev/null 2>&1 && files+=("$CONFIG_DIR/fish/completions/dynamic-island.fish")
     for f in "${files[@]}"; do
         short="~${f#$HOME}"
@@ -1041,13 +1038,12 @@ check_notifications
 if [ "$CHECK_ONLY" = 1 ]; then check_deploy; else deploy; fi
 if [ "$CHECK_ONLY" = 1 ]; then check_links; else link_files; fi
 setup_path
-kitty_setup
+[ "$SHELL_ONLY" = 1 ] || kitty_setup
 if [ "$CHECK_ONLY" = 1 ]; then check_helpers; else build_helpers; fi
 make_dirs
 seed_wallpapers
 seed_scheme
-hypr_profile
-setup_monitors
+[ "$SHELL_ONLY" = 1 ] || setup_monitors
 fish_hook
 summary
 exit $FAILED

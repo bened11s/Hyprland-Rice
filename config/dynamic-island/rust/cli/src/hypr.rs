@@ -5,6 +5,7 @@ use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
+use di_common::paths::config_dir;
 use serde_json::Value;
 
 fn socket_path() -> String {
@@ -37,7 +38,10 @@ pub fn message(msg: &str) -> Result<Value, String> {
     serde_json::from_slice(&answer).map_err(|e| format!("Hyprland: {e}"))
 }
 
+/// Without an answer (installed before the first login) the config file decides.
 pub fn is_lua_config() -> bool {
-    message("status")
-        .is_ok_and(|status| status.get("configProvider").and_then(Value::as_str) == Some("lua"))
+    message("status").map_or_else(
+        |_| config_dir().join("hypr/hyprland.lua").exists(),
+        |status| status.get("configProvider").and_then(Value::as_str) == Some("lua"),
+    )
 }

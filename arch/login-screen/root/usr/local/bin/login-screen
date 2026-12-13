@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+dir=/var/lib/login-screen/screens
+die() { echo "login-screen: $*" >&2; exit 1; }
+root() {
+  [ "$(id -u)" = 0 ] && return
+  exec pkexec /usr/local/bin/login-screen "$@"
+}
+case ${1:-} in
+  list)
+    echo streifen
+    find "$dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' | sort ;;
+  install)
+    [ $# = 2 ] || die "Aufruf: login-screen install <ordner>"
+    src=$(realpath -e -- "$2") || die "Ordner nicht gefunden: $2"
+    [ -f "$src/Login.qml" ] || die "Login.qml fehlt in $src"
+    # ein Verweis ins Home koennte den geprueften Code spaeter austauschen
+    [ -z "$(find "$src" ! -type f ! -type d -print -quit)" ] || die "nur normale Dateien erlaubt (keine Verknuepfungen)"
+    name=$(basename "$src" | tr 'A-Z ' 'a-z-')
+    [[ $name =~ ^[a-z0-9_-]+$ && $name != streifen ]] || die "ungueltiger Name: $name"
+    root install "$src"
+    rm -rf "${dir:?}/.new"
+    cp -r --no-preserve=all "$src" "$dir/.new"
+    chmod -R u=rwX,go=rX "$dir/.new"
+    rm -rf "${dir:?}/$name"
+    mv "$dir/.new" "$dir/$name"
+    echo "$name" ;;
+  remove)
+    [[ ${2:-} =~ ^[a-z0-9_-]+$ && -d $dir/$2 ]] || die "kein eigener Login-Screen: ${2:-}"
+    root remove "$2"
+    rm -rf "${dir:?}/$2" ;;
+  preview)
+    export LOGIN_DEMO=1 LOGIN_SESSIONS=$XDG_RUNTIME_DIR/login-sessions.json
+    /usr/local/lib/login-screen/session list > "$LOGIN_SESSIONS"
+    if [ -n "${2:-}" ]; then
+      src=$(realpath -e -- "$2")
+      [ -f "$src/Login.qml" ] || die "Login.qml fehlt in $src"
+      # Ordner direkt zeigen, ohne ihn zu installieren
+      export LOGIN_FILE=$src/Login.qml
+    fi
+    exec qs -p /usr/local/lib/login-screen/shell ;;
+  *) die "Aufruf: login-screen list | install <ordner> | remove <name> | preview [ordner]" ;;
+esac

@@ -79,12 +79,16 @@ changed=$(git diff --name-only "$old" "$new")
 # ---- 2. Rust-Helfer, falls ihre Quellen dabei waren --------------------
 # Wie install.sh (build_helpers): Binaries nach ~/.local/bin, die CLI
 # nach config/dynamic-island/bin. Ohne cargo bleibt alles beim Alten –
-# die Shell nimmt dann die Python-Fassungen.
+# die Shell nimmt dann die Python-Fassungen. Kommen sie aus der Flake
+# (NixOS), wuerde ein Build sie in ~/.local/bin dauerhaft ueberdecken.
 if printf '%s\n' "$changed" | grep -q '^config/dynamic-island/rust/'; then
     say "STEP build"
     di="$repo/config/dynamic-island"
     bin="$HOME/.local/bin"
-    if ! command -v cargo >/dev/null 2>&1; then
+    if [ -x /run/current-system/sw/bin/dynamic-island ]; then
+        say "E Helfer kommen aus der Flake – nix flake update und nixos-rebuild switch holen die neuen"
+        say "WARN build"
+    elif ! command -v cargo >/dev/null 2>&1; then
         say "E cargo fehlt – ./install.sh baut die Helfer, sobald es da ist"
         say "WARN build"
     elif out=$(cargo build --release --quiet --manifest-path "$di/rust/Cargo.toml" --target-dir "$di/rust/target" 2>&1); then

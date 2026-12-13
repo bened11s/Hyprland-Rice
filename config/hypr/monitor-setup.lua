@@ -9,8 +9,7 @@
 -- bekommt seine bevorzugte Aufloesung, und die Workspace-Gruppen (1-10,
 -- 11-20, ...) werden von links nach rechts automatisch vergeben.
 --
--- Benutzt von hyprland.lua (apply), dem Profil simple
--- (bind_workspaces, offset) und hyprland/functions.lua (offset).
+-- Benutzt von hyprland.lua (apply) und rice.lua (bind_workspaces, offset).
 
 local M = {
     file = os.getenv("HOME") .. "/.config/hypr/monitors.lua",

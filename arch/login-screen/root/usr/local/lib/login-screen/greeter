@@ -1,0 +1,22 @@
+#!/bin/sh
+# Von greetd gestartet. Bricht der Login-Screen ab, ohne jemanden angemeldet
+# zu haben, uebernimmt ReGreet: ohne eigenes Zutun nie ausgesperrt.
+lib=/usr/local/lib/login-screen
+set -a; [ -r /etc/login-screen/env ] && . /etc/login-screen/env; set +a
+ok=$XDG_RUNTIME_DIR/login-screen-ok
+rm -f "$ok"
+# / ist fuer greeter nicht beschreibbar, das KDE-Theme meldet das sonst im Fenster
+export HOME="$XDG_RUNTIME_DIR/home" XDG_CACHE_HOME="$XDG_RUNTIME_DIR/cache"
+mkdir -p "$HOME/.config"
+export QS_DISABLE_CRASH_HANDLER=1 LOGIN_SESSIONS="$XDG_RUNTIME_DIR/login-sessions.json"
+"$lib/session" list > "$LOGIN_SESSIONS"
+# Laeuft noch die Startanimation (../../boot-splash): alles einmal unsichtbar
+# starten, damit es gleich aus dem Speicher kommt, erst dann uebernehmen
+if [ -e /run/plymouth/pid ] && [ -x /usr/local/lib/boot-splash/animation-ende ]; then
+    LOGIN_WARM=1 LOGIN_DEMO=1 WLR_BACKENDS=headless \
+        timeout -k 1 6 sway --config "$lib/sway.conf" > /dev/null 2>&1
+    # klappt das nicht, gibt Plymouth 12 s nach greetd von selbst auf
+    timeout 8 systemctl --no-ask-password start animation-ende || sleep 12
+fi
+sway --config "$lib/sway.conf"
+[ -e "$ok" ] || exec cage -s -d -m last -- regreet

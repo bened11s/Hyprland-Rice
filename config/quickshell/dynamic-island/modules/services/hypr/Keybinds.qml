@@ -380,7 +380,7 @@ Singleton {
 
     // Was Qt sonst noch liefert: Dead Keys (^ ´ `), AltGr-Zeichen, Menue,
     // Rollen. AltGr-Zeichen bindet Hyprland unter ihrem eigenen Namen
-    // (CTRL + SUPER + backslash in simple.lua)
+    // (CTRL + SUPER + backslash in rice.lua)
     readonly property var otherKeys: ({
         [Qt.Key_Dead_Circumflex]: "dead_circumflex", [Qt.Key_AsciiCircum]: "dead_circumflex",
         [Qt.Key_Dead_Acute]: "dead_acute", [Qt.Key_Dead_Grave]: "dead_acute", [Qt.Key_acute]: "dead_acute",

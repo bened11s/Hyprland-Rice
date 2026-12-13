@@ -73,12 +73,81 @@ dynamic-island shell -d   # start the shell
 
 It doesn't matter where the clone lives.
 
+### NixOS
+
+No clone needed. In your system flake (nixos-unstable, x86_64):
+
+```nix
+inputs.rice = {
+  url = "github:Gamecat-HD/Hyprland-Rice";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+
+# add `rice` to the outputs arguments, then in the modules list of your nixosSystem:
+rice.nixosModules.default
+{ rice.users = [ "your-user" ]; }
+```
+
+After `nixos-rebuild switch`, log in to the Hyprland session — packages,
+services, fonts and configs are in place. Whatever was in the way is in
+`~/backups/`. The login screen is up to you, or use mine:
+
+```nix
+rice.nixosModules.login-screen
+rice.nixosModules.boot-splash    # boot, shutdown and reboot animations
+rice.nixosModules.amdgpu-initrd  # AMD graphics: loads the driver early enough for them
+```
+
+Update with `nix flake update rice` and another rebuild. That replaces the
+files from this repo in `~/.config` (the old ones go to `~/backups/`); what you
+set in the settings window stays. To edit the configs themselves, leave
+`rice.users` out, clone the repo and run `./install.sh` instead.
+
+### Login screen and animations on Arch
+
+Optional, from the clone. They replace your login manager and Plymouth theme; how
+to go back is at the top of each script. The animations need the `plymouth` hook
+in `/etc/mkinitcpio.conf` and `quiet splash` on the kernel command line.
+
+```sh
+sudo pacman -S --needed greetd greetd-regreet cage sway swaybg imagemagick jq plymouth python-numpy python-pillow
+sudo arch/login-screen/install.sh   # login screen (greetd)
+sudo arch/boot-splash/install.sh    # boot, shutdown and reboot animations
+```
+
+### Shell only
+
+Keep your own `hyprland.lua` and take just the notch: `./install.sh --shell-only`
+(on NixOS `{ rice.users = [ "your-user" ]; rice.shellOnly = true; }`). Nothing
+of yours in `~/.config/hypr` is touched, only `scheme/` is added there. Then add
+the start and a few keybinds to your config:
+
+```lua
+-- hyprland.lua
+local home = os.getenv("HOME")
+hl.on("hyprland.start", function()
+    hl.exec_cmd(home .. "/.local/bin/dynamic-island shell -d")
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")  -- clipboard history
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+end)
+hl.bind("SUPER + Space", hl.dsp.exec_cmd("qs -c dynamic-island ipc call launcher toggle"))
+hl.bind("SUPER + A", hl.dsp.exec_cmd("qs -c dynamic-island ipc call launcher control"))
+hl.bind("SUPER + X", hl.dsp.exec_cmd("qs -c dynamic-island ipc call launcher power"))
+hl.bind("SUPER + L", hl.dsp.exec_cmd(home .. "/.config/dynamic-island/scripts/lock.sh"))
+```
+
+Turn off your bar, notification daemon, wallpaper tool, polkit agent and
+hypridle — the shell brings all of them. The colors still go to GTK, Qt, btop
+and Discord (`theme` in `~/.config/dynamic-island/cli.json` turns that off).
+Monitor settings and the keybind editor need the full rice.
+
 ### Options
 
 | Option | Effect |
 | --- | --- |
 | `--install-deps` | also install missing packages with `paru`/`yay` |
 | `--copy` | copy instead of symlink (run again after `git pull`) |
+| `--shell-only` | only the shell, keeps your own Hyprland config (see [Shell only](#shell-only)) |
 | `--extras` | also link my hyprlock layouts, nvim, spicetify and spotify-launcher configs (replaces yours, backed up to `~/backups/`) |
 | `--check` | only check, change nothing |
 | `--monitors` | only (re)write `~/.config/hypr/monitors.lua` from the connected monitors |
@@ -137,11 +206,11 @@ Every monitor gets its own workspaces 1–10 (shown as 1–10 in the bar).
 
 ### 2. Keyboard
 
-`kbLayout = "de"` in `config/hypr/profiles/simple.lua` — `"us"` for a US keyboard.
+`kbLayout = "de"` in `config/hypr/rice.lua` — `"us"` for a US keyboard.
 
 ### 3. Programs
 
-The top of `config/hypr/profiles/simple.lua` (the `cfg` block) defines which apps the
+The top of `config/hypr/rice.lua` (the `cfg` block) defines which apps the
 keybinds launch: `kitty` (terminal), `zen-browser`, `codium` (editor),
 `dolphin` (files), `pavucontrol` (audio), `fuzzel` (launcher). Install what
 you're missing or replace it with your own program — otherwise the keybind
@@ -196,7 +265,7 @@ shows all keybinds; rebind or disable them under Settings > Keyboard shortcuts
 | `SUPER + ALT + D` | arrange desktop widgets (`Esc` = done) |
 | `CTRL + SUPER + ALT + R` | restart the shell |
 
-The defaults are at the bottom of `config/hypr/profiles/simple.lua` under
+The defaults are at the bottom of `config/hypr/rice.lua` under
 `Keybinds`; changes made in the settings are stored in
 `~/.config/dynamic-island/keybinds.json`.
 
@@ -255,16 +324,10 @@ own changes on GitHub: click **Fork** at the top right, then clone your fork.
 ## When something doesn't work
 
 * **What's missing?** `./install.sh --check`
-* **No bar / no wallpaper:** `hypr-profile status` shows what's running.
-  Usually `hypr-profile simple` or `CTRL + SUPER + ALT + R` helps. Error
-  messages: `qs -c dynamic-island log`.
-* **Profile switcher:** `CTRL + SUPER + SHIFT + P` cycles through
-  `simple`, `shell2` and `caelestia`. The other two are my tinkering profiles
-  and need shells that aren't in this repo — only `simple` makes sense for
-  you. Switched by accident? `hypr-profile simple`.
-* **Error in `simple.lua`:** for that session Hyprland falls back to the
-  full config of the `caelestia` profile (windows and keybinds work, the bar
-  is missing). Fix the error, then `hyprctl reload`.
+* **No bar / no wallpaper:** `CTRL + SUPER + ALT + R` restarts the shell.
+  Error messages: `qs -c dynamic-island log`.
+* **Error in `rice.lua`:** you only get `SUPER + Q` (terminal) and
+  `CTRL + ALT + Delete` (log out). Fix the error, then `hyprctl reload`.
 * **Empty boxes instead of icons:** the Material Symbols font is missing
   (`ttf-material-symbols-variable-git` from the AUR).
 * **Notifications don't arrive:** another daemon (mako, dunst, swaync) owns
@@ -303,18 +366,6 @@ media player), `ddcutil` (brightness via DDC/CI), `nordvpn` and `warp-cli`
 feature is missing.
 
 `./install.sh --check` tells you what's missing.
-
-## Profiles
-
-`~/.config/hypr/profile` decides which profile Hyprland loads:
-
-* `simple` — this rice with the dynamic-island shell (default)
-* `shell2` — test profile for a new shell (not in this repo)
-* `caelestia` — the full config with the Caelestia shell (not in here
-  either). Separate from this rice; its caelestia-cli config lives in
-  `config/caelestia/cli.json`.
-
-Switch: `hypr-profile toggle` or `CTRL + SUPER + SHIFT + P`.
 
 ## Credits and license
 

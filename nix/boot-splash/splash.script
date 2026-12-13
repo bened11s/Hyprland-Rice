@@ -1,0 +1,85 @@
+# Boot-Animation: spielt intro einmal und wiederholt danach den Rest.
+# @name@ wird in default.nix gefuellt.
+count = @count@;
+intro = @intro@;
+rings = @rings@;   # > 0: Ring, der mit dem Boot-Fortschritt waechst
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+# den Rest erst laden, wenn er dran ist: alle vorab dauert ueber eine halbe Sekunde
+frames[0] = Image("0.png");
+if (rings > 0)
+    ringFrames[0] = Image("ring0.png");
+
+fun place(sprite, image, z) {
+    sprite.SetPosition(Math.Int(Window.GetX() + Window.GetWidth() / 2 - image.GetWidth() / 2),
+                       Math.Int(Window.GetY() + Window.GetHeight() / 2 - image.GetHeight() / 2), z);
+}
+
+logo = Sprite(frames[0]);
+ring = Sprite();
+# auch beim Wechsel vom Firmware-Bild (simpledrm) auf amdgpu
+fun center() {
+    place(logo, frames[0], 1);
+    if (rings > 0)
+        place(ring, ringFrames[0], 2);
+}
+center();
+Plymouth.SetDisplayHotplugFunction(center);
+
+target = 0;
+shown = 0;
+# negativ: schwarz warten, bis der Monitor nach dem Treiberwechsel wieder zeigt
+tick = -@wait@;
+if (Plymouth.GetMode() != "boot") {
+    tick = intro * 2;
+    target = 1;
+    shown = 1;
+}
+
+fun progress(time, value) {
+    if (value > target)
+        target = value;
+}
+Plymouth.SetBootProgressFunction(progress);
+
+# 50 Aufrufe/s
+fun refresh() {
+    if (tick < 0) {
+        tick++;
+        return;
+    }
+    i = Math.Int(tick / 2);
+    if (i >= count)
+        i = intro + (i - intro) % (count - intro);
+    if (!frames[i])
+        frames[i] = Image(i + ".png");
+    # beim Wechsel ins richtige System kann der Ordner kurz fehlen
+    if (frames[i])
+        logo.SetImage(frames[i]);
+    if (rings > 0 && tick >= intro * 2) {
+        shown += (target - shown) * 0.06;
+        r = Math.Int(Math.Clamp(shown, 0, 1) * (rings - 1));
+        if (!ringFrames[r])
+            ringFrames[r] = Image("ring" + r + ".png");
+        if (ringFrames[r])
+            ring.SetImage(ringFrames[r]);
+    }
+    tick++;
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# shortcut: keine Passwortabfrage, noetig sobald die Platte verschluesselt wird
+note = Sprite();
+fun message(text) {
+    image = Image.Text(text, 0.62, 0.81, 0.87);
+    note.SetImage(image);
+    note.SetPosition(Window.GetX() + Window.GetWidth() / 2 - image.GetWidth() / 2,
+                     Window.GetY() + Window.GetHeight() * 0.85, 3);
+}
+Plymouth.SetMessageFunction(message);
+fun hideMessage(text) {
+    note.SetImage(Image.Text("", 0, 0, 0));
+}
+Plymouth.SetHideMessageFunction(hideMessage);

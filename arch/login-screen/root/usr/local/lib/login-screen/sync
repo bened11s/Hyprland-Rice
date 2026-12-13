@@ -1,0 +1,37 @@
+#!/bin/bash
+# Laeuft als der jeweilige Nutzer: legt ab, was der Login-Screen zeigt, denn
+# in fremde Home-Ordner darf er nicht schauen
+set -euo pipefail
+dir=/var/lib/login-screen/users/$(id -un)
+state=$HOME/.local/state/dynamic-island
+[ -w "$dir" ] || exit 0
+umask 022
+
+wall=$(readlink -f "$state/wallpaper/current" || true)
+# fehlt das Wallpaper oder ist es kaputt, zeigt der Login-Screen fallback.jpg
+if [ -f "$wall" ]; then
+  stamp="$wall $(stat -c %Y "$wall")"
+  if [ "$stamp" != "$(cat "$dir/stamp" 2>/dev/null)" ]; then
+    if magick "${wall}[0]" -auto-orient -resize '2560x1440^>' -quality 92 "jpg:$dir/wallpaper.new"; then
+      mv "$dir/wallpaper.new" "$dir/wallpaper.jpg"
+      echo "$stamp" > "$dir/stamp"
+    else
+      rm -f "$dir/wallpaper.new" "$dir/wallpaper.jpg" "$dir/stamp"
+    fi
+  fi
+else
+  rm -f "$dir/wallpaper.jpg" "$dir/stamp"
+fi
+face=$HOME/.face icon=/var/lib/AccountsService/icons/$(id -un)
+if [ "$icon" -nt "$face" ]; then face=$icon; fi # vom Administrator gesetzt
+if [ -f "$face" ]; then
+  magick "${face}[0]" -resize '256x256^' -gravity center -extent 256x256 "png:$dir/face.new"
+  mv "$dir/face.new" "$dir/face.png"
+fi
+jq -r '"#" + .colours.primary' "$state/scheme.json" > "$dir/accent" 2>/dev/null || true
+
+# Einstellungen aus der Shell; config.json gehoert der Gruppe wheel
+conf=$(jq -ce '.login // empty' "$HOME/.config/dynamic-island/shell.json" 2>/dev/null || true)
+if [ -n "$conf" ] && [ -w /var/lib/login-screen/config.json ]; then
+  printf '%s\n' "$conf" > /var/lib/login-screen/config.json
+fi

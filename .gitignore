@@ -35,17 +35,11 @@ __pycache__/
 /config/hypr/scheme/current.conf
 /config/hypr/scheme/hyprlock.conf
 
-# Zustand, keine Konfiguration: welches Profil und welches Theme gerade laufen.
-# Beides schreiben hypr-profile bzw. theme-set bei jedem Umschalten neu und es
-# ist pro Rechner verschieden. Ohne die Dateien geht nichts kaputt: hyprland.lua
-# faellt auf "simple" zurueck (install.sh -> hypr_profile legt es auch an),
-# Colors.qml auf das Theme "ink".
-/config/hypr/profile
-
 # Monitore dieses Rechners (Ausgaenge, Aufloesung, Workspace-Gruppen). Vorlage:
 # config/hypr/monitors.example.lua; install.sh erzeugt sie aus `hyprctl monitors`,
 # ohne sie nimmt monitor-setup.lua bevorzugte Aufloesung + Auto-Gruppen.
 /config/hypr/monitors.lua
+# Zustand: welches Theme gerade laeuft (schreibt theme-set)
 /config/quickshell/dynamic-island/themes/current
 
 # Spicetify: nur das eigene Theme "Island" + die Queue-Extension. color.ini ist
@@ -61,11 +55,6 @@ __pycache__/
 !/config/spicetify/Extensions/
 /config/spicetify/Extensions/*
 !/config/spicetify/Extensions/islandQueue.js
-
-# config/caelestia/cli.json gehoert NUR zum Profil "caelestia", nicht zur
-# Notch-Rice: Config des caelestia-CLI (Aufnahme, Musik-Toggle mit
-# `env WAYLAND_DISPLAY= spicetify watch -s`). Der Rest von ~/.config/caelestia
-# ist pro Rechner und liegt nicht im Repo.
 
 # Rust-Build der Helfer
 /config/dynamic-island/rust/target/

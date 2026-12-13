@@ -1,0 +1,15 @@
+#!/bin/sh
+# Ordner und Profilbild je Nutzer. Nutzer wie in shell/Backend.qml.
+while IFS=: read -r name _ uid gid _ _ shell; do
+  [ "$uid" -ge 1000 ] && [ "$uid" -lt 30000 ] || continue
+  case $shell in *nologin|*false) continue ;; esac
+  d=/var/lib/login-screen/users/$name
+  install -d -m 755 -o "$uid" -g "$gid" "$d"
+  icon=/var/lib/AccountsService/icons/$name
+  if [ "$icon" -nt "$d/face.png" ]; then
+    # fremdes Bild: nicht als root oeffnen
+    setpriv --reuid "$uid" --regid "$gid" --clear-groups /bin/sh -c \
+      'magick "$1[0]" -resize "256x256^" -gravity center -extent 256x256 "png:$2/face.new" && mv "$2/face.new" "$2/face.png"' \
+      sh "$icon" "$d" || true
+  fi
+done < /etc/passwd

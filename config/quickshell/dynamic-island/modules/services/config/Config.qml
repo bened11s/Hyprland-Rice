@@ -229,7 +229,7 @@ Singleton {
             options: ["wallpaper", "desktop"]
         },
         "lock.blur": { title: "Wallpaper unscharf", group: "Bild" },
-        // Welcher Sperrbildschirm startet (hypr/scripts/lock.sh liest den Wert):
+        // Welcher Sperrbildschirm startet (dynamic-island/scripts/lock.sh liest den Wert):
         // karte = Lockscreen der Shell, vollbild = hyprlock mit hyprlock-full.conf
         "lock.style": {
             title: "Stil",
@@ -825,7 +825,7 @@ Singleton {
 
             // Sperrbildschirm (modules/lock)
             property JsonObject lock: JsonObject {
-                // "karte" | "vollbild" – hypr/scripts/lock.sh entscheidet damit,
+                // "karte" | "vollbild" – dynamic-island/scripts/lock.sh entscheidet damit,
                 // ob der Shell-Lockscreen oder hyprlock-full.conf startet
                 property string style: "karte"
                 // "wallpaper" | "desktop" (Foto des Desktops, LockScreen.qml)

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 import qs
 import qs.modules.services.config
@@ -328,63 +327,12 @@ Item {
         }
     }
 
-    // Hyprland-Profil: Aenderungen wirken nur unter "simple"
-    property string profile: "simple"
-
-    FileView {
-        path: Quickshell.env("HOME") + "/.config/hypr/profile"
-        printErrors: false
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: editor.profile = text().trim()
-    }
-
     Column {
         id: content
 
         width: parent.width
         spacing: 12
         bottomPadding: 6
-
-        // ---- Hinweis: anderes Profil ----
-        Rectangle {
-            width: parent.width
-            visible: editor.profile !== "" && editor.profile !== "simple"
-            height: visible ? profileText.implicitHeight + 20 : 0
-            radius: 10
-            color: Colors.alpha(Colors.tertiary, 0.12)
-            border.width: 1
-            border.color: Colors.alpha(Colors.tertiary, 0.4)
-
-            Text {
-                anchors {
-                    left: parent.left
-                    leftMargin: 12
-                    verticalCenter: parent.verticalCenter
-                }
-                text: "warning"
-                color: Colors.tertiary
-                font.family: "Material Symbols Outlined"
-                font.pixelSize: 18
-            }
-
-            Text {
-                id: profileText
-
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    leftMargin: 40
-                    rightMargin: 12
-                    verticalCenter: parent.verticalCenter
-                }
-                text: I18n.tr("Hyprland läuft mit dem Profil „%1“ – Änderungen hier wirken erst im Profil „simple“.").arg(editor.profile)
-                color: Colors.fgSurface
-                font.family: Config.font
-                font.pixelSize: 12
-                wrapMode: Text.Wrap
-            }
-        }
 
         // ---- Banner: Aufnahme / Auf Tastatur wählen ----
         Rectangle {

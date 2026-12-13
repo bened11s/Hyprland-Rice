@@ -1,0 +1,11 @@
+# Nach der Ausschalt-Animation bleibt es dunkel: Konsolenfarben auf Schwarz
+[Unit]
+Description=Konsole beim Ausschalten schwaerzen
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'for c in 0 1 2 3 4 5 6 7 8 9 A B C D E F; do printf "\\033]P%%s000000" "$c"; done > /dev/tty1'
+
+[Install]
+WantedBy=poweroff.target reboot.target

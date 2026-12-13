@@ -12,7 +12,7 @@ import "keysource.js" as KeySource
 // Einstellungsseite Tastenkürzel (KeybindsEditor).
 //
 // Quelle ist `hyprctl binds -j`, nicht eine eigene Liste: die Binds tragen in
-// hypr/profiles/simple.lua eine Beschreibung "Gruppe|Text" (optional
+// hypr/rice.lua eine Beschreibung "Gruppe|Text" (optional
 // "|Anzeige" statt der echten Taste, z.B. "1 … 0", und "|Anzeige|Einzeln"
 // = Name dieses einen Binds). Nur beschriebene Binds erscheinen. Gleicher
 // Text in derselben Gruppe wird in der Uebersicht eine Zeile mit mehreren

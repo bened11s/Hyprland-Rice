@@ -1,0 +1,11 @@
+[Unit]
+ConditionUser=!@system
+
+[Path]
+PathChanged=%h/.local/state/dynamic-island/wallpaper/path.txt
+PathChanged=%h/.local/state/dynamic-island/scheme.json
+PathChanged=%h/.config/dynamic-island/shell.json
+PathChanged=%h/.face
+
+[Install]
+WantedBy=default.target

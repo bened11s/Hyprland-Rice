@@ -71,12 +71,81 @@ dynamic-island shell -d   # Shell starten
 
 Wo der Klon liegt, ist egal.
 
+### NixOS
+
+Ganz ohne Klon. In der eigenen System-Flake (nixos-unstable, x86_64):
+
+```nix
+inputs.rice = {
+  url = "github:Gamecat-HD/Hyprland-Rice";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+
+# `rice` bei den outputs-Argumenten ergaenzen, dann in der modules-Liste des nixosSystem:
+rice.nixosModules.default
+{ rice.users = [ "dein-benutzer" ]; }
+```
+
+Nach `nixos-rebuild switch` in der Hyprland-Sitzung anmelden — Pakete, Dienste,
+Schriften und Configs sind da. Was im Weg lag, liegt in `~/backups/`. Den
+Login-Screen richtest du selbst ein oder nimmst meinen:
+
+```nix
+rice.nixosModules.login-screen
+rice.nixosModules.boot-splash    # Animationen beim Hochfahren, Ausschalten und Neustart
+rice.nixosModules.amdgpu-initrd  # AMD-Grafik: laedt den Treiber dafuer frueh genug
+```
+
+Updates: `nix flake update rice` und neu bauen. Das ersetzt die Dateien aus
+diesem Repo in `~/.config` (die alten landen in `~/backups/`); was du im
+Einstellungsfenster gesetzt hast, bleibt. Wer die Configs selbst bearbeiten
+will, laesst `rice.users` weg, klont das Repo und nimmt `./install.sh`.
+
+### Login-Screen und Animationen unter Arch
+
+Optional, aus dem Klon. Sie ersetzen Login-Manager und Plymouth-Theme; der
+Rueckweg steht oben im jeweiligen Skript. Die Animationen brauchen den Hook
+`plymouth` in `/etc/mkinitcpio.conf` und `quiet splash` in der Kernel-Zeile.
+
+```sh
+sudo pacman -S --needed greetd greetd-regreet cage sway swaybg imagemagick jq plymouth python-numpy python-pillow
+sudo arch/login-screen/install.sh   # Login-Screen (greetd)
+sudo arch/boot-splash/install.sh    # Animationen beim Hochfahren, Ausschalten und Neustart
+```
+
+### Nur die Shell
+
+Eigene `hyprland.lua` behalten und nur die Notch nehmen: `./install.sh --shell-only`
+(unter NixOS `{ rice.users = [ "dein-benutzer" ]; rice.shellOnly = true; }`). An
+deinen Dateien in `~/.config/hypr` aendert sich nichts, es kommt nur `scheme/`
+dazu. Danach den Start und ein paar Tasten in die eigene Config:
+
+```lua
+-- hyprland.lua
+local home = os.getenv("HOME")
+hl.on("hyprland.start", function()
+    hl.exec_cmd(home .. "/.local/bin/dynamic-island shell -d")
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")  -- Verlauf der Zwischenablage
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+end)
+hl.bind("SUPER + Space", hl.dsp.exec_cmd("qs -c dynamic-island ipc call launcher toggle"))
+hl.bind("SUPER + A", hl.dsp.exec_cmd("qs -c dynamic-island ipc call launcher control"))
+hl.bind("SUPER + X", hl.dsp.exec_cmd("qs -c dynamic-island ipc call launcher power"))
+hl.bind("SUPER + L", hl.dsp.exec_cmd(home .. "/.config/dynamic-island/scripts/lock.sh"))
+```
+
+Eigene Leiste, Benachrichtigungen, Wallpaper-Programm, Polkit-Agent und hypridle
+abschalten, das bringt die Shell alles mit. Die Farben gehen weiter an GTK, Qt,
+btop und Discord (abschaltbar unter `theme` in `~/.config/dynamic-island/cli.json`).
+Monitor-Einstellungen und Kuerzel-Editor brauchen die ganze Rice.
+
 ### Optionen
 
 | Option | Wirkung |
 | --- | --- |
 | `--install-deps` | fehlende Pakete per `paru`/`yay` mitinstallieren |
 | `--copy` | kopieren statt verlinken (nach `git pull` erneut ausfuehren) |
+| `--shell-only` | nur die Shell, die eigene Hyprland-Config bleibt (siehe [Nur die Shell](#nur-die-shell)) |
 | `--extras` | auch meine hyprlock-Layouts, nvim-, spicetify- und spotify-launcher-Configs verlinken (ersetzt deine, Sicherung in `~/backups/`) |
 | `--check` | nur pruefen, nichts aendern |
 | `--monitors` | nur `~/.config/hypr/monitors.lua` aus den angeschlossenen Monitoren (neu) schreiben |
@@ -136,11 +205,11 @@ Jeder Monitor bekommt seine eigenen Workspaces 1–10 (in der Leiste als 1–10)
 
 ### 2. Tastatur
 
-`kbLayout = "de"` in `config/hypr/profiles/simple.lua` — fuer US-Tastatur `"us"`.
+`kbLayout = "de"` in `config/hypr/rice.lua` — fuer US-Tastatur `"us"`.
 
 ### 3. Programme
 
-Ganz oben in `config/hypr/profiles/simple.lua` (Block `cfg`) steht, welche Apps die
+Ganz oben in `config/hypr/rice.lua` (Block `cfg`) steht, welche Apps die
 Tastenkuerzel starten: `kitty` (Terminal), `zen-browser`, `codium` (Editor),
 `dolphin` (Dateien), `pavucontrol` (Audio), `fuzzel` (Launcher). Was du nicht
 installiert hast, entweder installieren oder durch dein Programm ersetzen —
@@ -195,7 +264,7 @@ zeigt `SUPER + K`; neu belegen oder abschalten unter Einstellungen > Tastenkuerz
 | `SUPER + ALT + D` | Desktop-Widgets anordnen (`Esc` = fertig) |
 | `CTRL + SUPER + ALT + R` | Shell neu starten |
 
-Die Vorgaben stehen unten in `config/hypr/profiles/simple.lua` unter `Keybinds`;
+Die Vorgaben stehen unten in `config/hypr/rice.lua` unter `Keybinds`;
 Aenderungen aus den Einstellungen landen in `~/.config/dynamic-island/keybinds.json`.
 
 ## Desktop-Widgets und Plugins
@@ -254,16 +323,10 @@ deinen Fork klonen.
 ## Wenn was nicht geht
 
 * **Was fehlt?** `./install.sh --check`
-* **Keine Leiste / kein Wallpaper:** `hypr-profile status` zeigt, was laeuft.
-  Meistens hilft `hypr-profile simple` oder `CTRL + SUPER + ALT + R`.
-  Fehlermeldungen: `qs -c dynamic-island log`.
-* **Profil-Umschalter:** `CTRL + SUPER + SHIFT + P` schaltet zwischen
-  `simple`, `shell2` und `caelestia` durch. Die anderen beiden sind meine
-  Bastel-Profile und brauchen Shells, die nicht im Repo sind — fuer dich ist
-  nur `simple` sinnvoll. Aus Versehen gewechselt? `hypr-profile simple`.
-* **Fehler in `simple.lua`:** Dann laedt Hyprland fuer diese Sitzung die
-  volle Config des Profils `caelestia` (Fenster und Tastenkuerzel gehen,
-  Leiste fehlt). Fehler beheben, danach `hyprctl reload`.
+* **Keine Leiste / kein Wallpaper:** `CTRL + SUPER + ALT + R` startet die
+  Shell neu. Fehlermeldungen: `qs -c dynamic-island log`.
+* **Fehler in `rice.lua`:** Dann gibt es nur `SUPER + Q` (Terminal) und
+  `CTRL + ALT + Entf` (abmelden). Fehler beheben, danach `hyprctl reload`.
 * **Leere Kaestchen statt Icons:** die Schrift Material Symbols fehlt
   (`ttf-material-symbols-variable-git` aus dem AUR).
 * **Benachrichtigungen kommen nicht an:** ein anderer Daemon (mako, dunst,
@@ -302,18 +365,6 @@ Medien-Player), `ddcutil` (Helligkeit ueber DDC/CI), `nordvpn` und `warp-cli`
 Einzelheit aus.
 
 `./install.sh --check` sagt, was davon fehlt.
-
-## Profile
-
-`~/.config/hypr/profile` entscheidet, welches Profil Hyprland laedt:
-
-* `simple` — diese Rice mit der dynamic-island-Shell (Standard)
-* `shell2` — Testprofil fuer eine neue Shell (die liegt nicht in diesem Repo)
-* `caelestia` — die volle Config mit der Caelestia-Shell (liegt ebenfalls
-  nicht hier). Getrennt von dieser Rice; ihre caelestia-cli-Config liegt in
-  `config/caelestia/cli.json`.
-
-Umschalten: `hypr-profile toggle` oder `CTRL + SUPER + SHIFT + P`.
 
 ## Credits und Lizenz
 

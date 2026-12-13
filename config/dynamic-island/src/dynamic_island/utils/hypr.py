@@ -1,6 +1,7 @@
 import json
 import os
 import socket
+from pathlib import Path
 from typing import Any
 
 socket_base = f"{os.getenv('XDG_RUNTIME_DIR')}/hypr/{os.getenv('HYPRLAND_INSTANCE_SIGNATURE')}"
@@ -43,8 +44,10 @@ def is_lua_config() -> bool:
             _lua_config_cache = False
         return _lua_config_cache
     except Exception:
-        _lua_config_cache = False
-        return False
+        # Hyprland antwortet nicht (z. B. vor dem ersten Login eingerichtet)
+        config = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
+        _lua_config_cache = (config / "hypr/hyprland.lua").exists()
+        return _lua_config_cache
 
 
 DISPATCHER_MAP_LUA = {

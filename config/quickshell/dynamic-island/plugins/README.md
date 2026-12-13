@@ -204,8 +204,7 @@ Optional `release`, `repeating`, `locked` as with `hl.bind`.
 Under the hood: `modules/services/hypr/Keybinds.qml` writes all plugin and
 custom binds including changes to `~/.local/state/dynamic-island/keybinds.lua`,
 `hypr/hyprland.lua` applies the file with `sync_keybinds()` (when the config
-loads and live via `hyprctl eval`). Only Hypr profiles with
-`keybinds_from_shell = true` (simple) use them.
+loads and live via `hyprctl eval`).
 
 ### `parent` – components
 

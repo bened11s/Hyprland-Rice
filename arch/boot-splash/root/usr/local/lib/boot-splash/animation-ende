@@ -1,0 +1,13 @@
+#!/bin/bash
+# Gibt die Grafikkarte fuer den Login frei, das letzte Bild bleibt stehen. Vorher
+# die Animation einmal ganz zeigen: 3,4 s plus Anlauf, sobald der Monitor zeigt
+ganz=@ganz@
+for v in /sys/class/drm/card*/device/vendor; do
+    card=${v%/device/vendor}
+    rest=$(( ganz - $(date +%s%3N) + $(stat -c %.3W "/dev/dri/${card##*/}" | tr -d .,) ))
+    if [ $rest -gt 0 ] && [ $rest -le $ganz ]; then
+        sleep "$(printf '%d.%03d' $((rest / 1000)) $((rest % 1000)))"
+    fi
+    break
+done
+plymouth deactivate

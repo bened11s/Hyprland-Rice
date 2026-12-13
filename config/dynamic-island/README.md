@@ -43,7 +43,7 @@ dynamic-island resizer -d          # window resizer daemon
 | Purpose | Path |
 |---|---|
 | Code | `~/.config/dynamic-island/src/dynamic_island/` |
-| Helper scripts | `~/.config/dynamic-island/scripts/` → `~/.local/bin/{hypr-profile,theme-set}` |
+| Helper scripts | `~/.config/dynamic-island/scripts/` (`theme-set` → `~/.local/bin/theme-set`) |
 | Launcher script | `~/.config/dynamic-island/bin/dynamic-island` → `~/.local/bin/dynamic-island` |
 | User config | `~/.config/dynamic-island/cli.json` |
 | Custom templates | `~/.config/dynamic-island/templates/` |

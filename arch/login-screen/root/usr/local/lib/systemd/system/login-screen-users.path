@@ -1,0 +1,6 @@
+[Path]
+PathChanged=/etc/passwd
+PathChanged=/var/lib/AccountsService/icons
+
+[Install]
+WantedBy=multi-user.target

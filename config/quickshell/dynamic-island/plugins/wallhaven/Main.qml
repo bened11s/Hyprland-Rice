@@ -62,7 +62,7 @@ Scope {
     readonly property bool shown: LauncherState.open && LauncherState.mode === "wallpaper"
         && LauncherState.wallpaperSection === root.plugin.id
 
-    // Im Launcher unter ">" und per Tastenkuerzel (simple.lua: SUPER+ALT+W ->
+    // Im Launcher unter ">" und per Tastenkuerzel (rice.lua: SUPER+ALT+W ->
     // ipc open): Auswahl mit aufgeklappter Sektion und der Tastatur darin
     readonly property var actions: [
         {

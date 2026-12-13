@@ -1,0 +1,11 @@
+[Unit]
+Description=Nutzer-Ordner fuer den Login-Screen
+Before=greetd.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/login-screen/users
+
+[Install]
+WantedBy=multi-user.target

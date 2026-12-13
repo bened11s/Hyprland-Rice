@@ -280,7 +280,7 @@ Singleton {
     // sucht sich selbst einen Player und weiss nichts von der Auswahl hier.
     //
     // Hyprland loest die Shortcuts per `global`-Dispatcher aus, siehe
-    // ~/.config/hypr/profiles/simple.lua:
+    // ~/.config/hypr/rice.lua:
     //   hl.bind("XF86AudioPlay", hl.dsp.global("dynamic-island:mediaToggle"))
 
     GlobalShortcut {

@@ -1,30 +1,9 @@
--- Hyprland-Hauptconfig: Monitore + Profil-Weiche.
---
---   ~/.config/hypr/profile             Name des aktiven Profils
---   ~/.config/hypr/profiles/*.lua      die Profile selbst
---   ~/.local/bin/hypr-profile          Umschalter (Shell-Script)
---
--- Umschalten im laufenden Betrieb:  CTRL + SUPER + SHIFT + P (schaltet durch)
--- oder im Terminal:                 hypr-profile [<name>|toggle|status]
---
--- simple    = diese Rice: eine schlanke Datei mit den wichtigsten Einstellungen,
---             Shell dynamic-island (die Notch). Standard.
--- caelestia = volle Config + Caelestia-Quickshell-Shell (Bar, Notifications, Wallpaper).
---             Unabhaengig von simple; dient nur noch als Notnagel, wenn simple kaputt ist.
---
--- Ein weiteres Profil braucht nur profiles/<name>.lua und einen Eintrag in
--- hypr-profile (PROFILE_SHELL + PROFILE_ORDER) — hier ist nichts zu aendern.
+-- Hyprland-Hauptconfig: Monitore, Tastenkuerzel-Anbindung der Shell und
+-- rice.lua mit allen Einstellungen (Aussehen, Regeln, Autostart, Keybinds).
 
-local home            = os.getenv("HOME")
-local hypr            = home .. "/.config/hypr"
-local profileFile     = hypr .. "/profile"
-local defaultProfile  = "simple"
--- Notnagel, falls auch das Standardprofil nicht laedt: die volle Config, deren
--- Fenster und Tastenkuerzel auch ohne laufende Shell funktionieren.
-local rescueProfile   = "caelestia"
-local switchBind      = "CTRL + SUPER + SHIFT + P"
+local home = os.getenv("HOME")
 
--- ~/.local/bin (dynamic-island, hypr-profile, theme-set) fuer alles, was
+-- ~/.local/bin (dynamic-island, theme-set) fuer alles, was
 -- Hyprland startet. Arch/EndeavourOS nehmen den Ordner nicht von selbst in
 -- den PATH, und Hyprland bekommt beim Start aus dem Display-Manager keine
 -- Shell-rc zu sehen; ohne das finden Autostart und Keybinds die CLI nicht.
@@ -35,7 +14,7 @@ if not (":" .. path .. ":"):find(":" .. localBin .. ":", 1, true) then
 end
 
 --------------------------------------------------------------------------------
--- Monitore (gelten fuer alle Profile)
+-- Monitore
 --------------------------------------------------------------------------------
 -- Stehen pro Rechner in monitors.lua (git-ignoriert, Vorlage monitors.example.lua);
 -- ohne die Datei: bevorzugte Aufloesung, Workspace-Gruppen automatisch.
@@ -49,62 +28,8 @@ if monitors.error then
     end)
 end
 
---------------------------------------------------------------------------------
--- Profil bestimmen
---------------------------------------------------------------------------------
-local function read_profile()
-    local f = io.open(profileFile)
-    if not f then
-        return defaultProfile
-    end
-
-    local name = (f:read("*l") or ""):gsub("%s", "")
-    f:close()
-
-    -- Gueltig ist jeder schlichte Name, zu dem es auch eine Profildatei gibt.
-    -- Das Muster haelt Pfadtrenner und Punkte heraus, damit `require` nicht
-    -- irgendwo anders im Dateisystem landet.
-    if name:match("^[%w_%-]+$") then
-        local profileLua = io.open(hypr .. "/profiles/" .. name .. ".lua")
-        if profileLua then
-            profileLua:close()
-            return name
-        end
-    end
-    return defaultProfile
-end
-
-local function write_profile(name)
-    local f = io.open(profileFile, "w")
-    if f then
-        f:write(name .. "\n")
-        f:close()
-    end
-end
-
--- Bei `hyprctl reload` laeuft diese Datei erneut, `require` wuerde die Module aber
--- aus dem Cache nehmen und nichts mehr setzen. Darum vorher gezielt entladen.
-local function flush_modules()
-    for key in pairs(package.loaded) do
-        if key == "variables"
-            or key == "hypr-vars"
-            or key == "hypr-user"
-            or key:match("^hyprland%.")
-            or key:match("^scheme%.")
-            or key:match("^profiles%.")
-        then
-            package.loaded[key] = nil
-        end
-    end
-end
-
-local function load_profile(name)
-    flush_modules()
-    return pcall(require, "profiles." .. name)
-end
-
--- systemd graphical session (Portale, deckhand.service & andere User-Services) fuer
--- jedes Profil; ohne das startet nichts mit WantedBy=graphical-session.target.
+-- systemd graphical session (Portale, deckhand.service & andere User-Services);
+-- ohne das startet nichts mit WantedBy=graphical-session.target.
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE && systemctl --user start hyprland-session.target")
 end)
@@ -125,10 +50,7 @@ keybind_actions = {}
 -- Shell nach keybindFile (modules/services/hypr/Keybinds.qml). sync_keybinds()
 -- wendet die Datei an – beim Laden der Config und live per
 --   hyprctl eval 'sync_keybinds()'
--- Nur Profile, die `keybinds_from_shell = true` setzen (simple), nehmen sie.
 local keybindFile = home .. "/.local/state/dynamic-island/keybinds.lua"
-keybinds_from_shell = nil
-idle_from_shell = nil
 -- Beschriebene Binds der Config: { ref, keys, action, opts, handle, current,
 -- src, line } – ref = "Gruppe|Text@<modmask>:<taste>" der urspruenglichen
 -- Belegung, src/line = wo der Bind in der Config steht
@@ -174,9 +96,6 @@ function bind_described(keys, action, opts)
 end
 
 local function write_keybind_origins()
-    if not keybinds_from_shell then
-        return
-    end
     local tmp = keybindInfoFile .. ".tmp"
     local f = io.open(tmp, "w")
     if not f then
@@ -190,9 +109,6 @@ local function write_keybind_origins()
 end
 
 function sync_keybinds()
-    if not keybinds_from_shell then
-        return
-    end
     local ok, data = pcall(dofile, keybindFile)
     if not ok or type(data) ~= "table" then
         data = {}
@@ -302,70 +218,22 @@ function run_keybind(id)
     end
 end
 
-local profile = read_profile()
-local ok, err = load_profile(profile)
+-- Bei `hyprctl reload` laeuft diese Datei erneut, `require` wuerde die Module aber
+-- aus dem Cache nehmen und nichts mehr setzen. Darum vorher gezielt entladen.
+package.loaded["rice"] = nil
+package.loaded["scheme.current"] = nil
 
-if not ok then
-    local msg = "Hyprland-Profil '" .. profile .. "' fehlerhaft: " .. tostring(err)
+local ok, err = pcall(require, "rice")
+if ok then
+    -- Aenderungen aus den Einstellungen + Plugin-Binds (nach allen Binds)
+    sync_keybinds()
+    write_keybind_origins()
+else
+    local msg = "Hyprland: rice.lua fehlerhaft: " .. tostring(err)
     io.stderr:write(msg .. "\n")
     hl.exec_cmd("hyprctl notify -1 10000 'rgb(ff4444)' " .. string.format("%q", msg))
-
-    -- Zurueck auf das Standardprofil, damit der naechste Start wieder hochkommt
-    if profile ~= defaultProfile then
-        write_profile(defaultProfile)
-        profile = defaultProfile
-        ok, err = load_profile(defaultProfile)
-        if not ok then
-            io.stderr:write("Standardprofil ebenfalls fehlerhaft: " .. tostring(err) .. "\n")
-        end
-    end
-
-    -- Ist auch das Standardprofil kaputt: fuer diese Sitzung den Notnagel laden.
-    -- Bewusst NICHT in die Profil-Datei schreiben – nach dem Fix reicht
-    -- `hyprctl reload` und es laeuft wieder das Standardprofil.
-    if not ok and profile ~= rescueProfile then
-        local okRescue, errRescue = load_profile(rescueProfile)
-        if not okRescue then
-            io.stderr:write("Notnagel-Profil ebenfalls fehlerhaft: " .. tostring(errRescue) .. "\n")
-        end
-    end
+    -- Notnagel, damit man auch ohne rice.lua an ein Terminal und wieder heraus
+    -- kommt. Nach dem Fix reicht `hyprctl reload`.
+    hl.bind("SUPER + Q", hl.dsp.exec_cmd("kitty || foot || konsole || xterm"))
+    hl.bind("CTRL + ALT + Delete", hl.dsp.exit())
 end
-
---------------------------------------------------------------------------------
--- Profil-Umschalter (nach dem Profil gesetzt, damit er immer gewinnt)
---------------------------------------------------------------------------------
--- description: Zeile in der Tastenkuerzel-Uebersicht der Shell ("Gruppe|Text")
-bind_described(switchBind, hl.dsp.exec_cmd(home .. "/.local/bin/hypr-profile toggle"),
-    { release = true, description = "Shell|Hypr-Profil wechseln" })
-
--- Bildschirm-Regeln aus dem Bildschirmmanager (dynamic-island, Kachel
--- "Bildschirm"). Steht ganz am Ende, damit diese Regeln die festen
--- Monitore oben UND die Profile ueberschreiben – in Hyprland gewinnt die
--- letzte passende Regel. Fehlt die Datei (noch nie gespeichert), ist das
--- still: dann gelten weiter die Regeln oben.
-local monitorsLua = hypr .. "/monitors.lua"
-if io.open(monitorsLua) then
-    local okMon, errMon = pcall(dofile, monitorsLua)
-    if not okMon then
-        io.stderr:write("monitors.lua fehlerhaft: " .. tostring(errMon) .. "\n")
-    end
-end
-
--- Aenderungen aus den Einstellungen + Plugin-Binds (nach allen
--- Binds, damit auch der Profil-Umschalter neu belegt werden kann)
-sync_keybinds()
-write_keybind_origins()
-
--- Idle-Management per hypridle, nur einmal beim Sessionstart. Profile mit
--- `idle_from_shell = true` (simple) lassen die Shell sperren; den Wechsel
--- zur Laufzeit erledigt hypr-profile (sync_idle).
--- Die Shell dynamic-island ebenfalls beim Sessionstart – AUF DER IGPU (wenn
--- vorhanden): die Env schaltet NVIDIA-EGL fuer qs ab, nur Mesa bleibt, und auf
--- diesem Rechner kann nur die iGPU (AMD, renderD129) ueber Mesa rendern.
--- Ohne das wuerde die Shell die dGPU belegen, die Spiele brauchen.
-hl.on("hyprland.start", function()
-    if not idle_from_shell then
-        hl.exec_cmd("hypridle")
-    end
-    hl.exec_cmd("env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json qs -c dynamic-island")
-end)

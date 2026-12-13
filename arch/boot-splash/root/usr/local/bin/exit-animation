@@ -1,0 +1,10 @@
+#!/bin/sh
+# exit-animation poweroff|reboot: Aufruf aus session-exit.sh und dem Login-Screen
+case ${1:-} in
+    poweroff) kind=aus EXIT_COUNT=55 EXIT_LOOP=0 EXIT_TEXT="Wird heruntergefahren" ;;
+    reboot) kind=neustart EXIT_COUNT=75 EXIT_LOOP=1 EXIT_TEXT=Neustart ;;
+    *) echo "Aufruf: exit-animation poweroff|reboot" >&2; exit 2 ;;
+esac
+EXIT_DIR=/usr/local/share/boot-splash/$kind-$(boot-splash $kind)
+export EXIT_DIR EXIT_COUNT EXIT_LOOP EXIT_TEXT QS_DISABLE_CRASH_HANDLER=1
+exec qs --no-color -p /usr/local/lib/boot-splash/exit-animation.qml

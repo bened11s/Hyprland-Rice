@@ -7,19 +7,19 @@ import Quickshell.Io
 
 // Spiegelt general:gaps_out aus der laufenden Hyprland-Instanz, damit die
 // Leiste mit den Fensterkanten fluchtet, statt dieselbe Zahl doppelt zu
-// pflegen (hier und in ~/.config/hypr/variables.lua).
+// pflegen (hier und in ~/.config/hypr/rice.lua).
 //
 // Singleton, weil Bar.qml über `Variants` pro Monitor instanziiert wird –
 // als Kind der Leiste liefe hyprctl sonst einmal pro Bildschirm.
 //
 // Achtung: `gaps_out` ist der globale Wert. Workspace-Rules überschreiben ihn
-// (rules.lua setzt singleWindowGapsOut für Workspaces mit genau einem
+// (rice.lua setzt singleWindowGapsOut für Workspaces mit genau einem
 // Fenster) – das sieht man hier nicht, dafür müsste man pro Workspace fragen.
 Singleton {
     id: root
 
     // Fallback, bis die erste Antwort da ist. Entspricht dem Stand von
-    // variables.lua, damit beim Start nichts sichtbar springt.
+    // rice.lua, damit beim Start nichts sichtbar springt.
     property real top: 0
     property real right: 10
     property real bottom: 10

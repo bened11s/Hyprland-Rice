@@ -1,0 +1,7 @@
+// Plymouth hoert nur auf root, der Login laeuft als greeter
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "animation-ende.service" &&
+        action.lookup("verb") == "start" && subject.user == "greeter")
+        return polkit.Result.YES;
+});

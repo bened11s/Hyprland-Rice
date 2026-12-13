@@ -9,7 +9,7 @@ import qs
 import qs.modules.services.sounds
 
 // Sperrbildschirm der Shell (ext-session-lock). Ersetzt hyprlock, das als
-// Rueckfall bleibt: ~/.config/hypr/scripts/lock.sh nimmt hyprlock, wenn die
+// Rueckfall bleibt: ~/.config/dynamic-island/scripts/lock.sh nimmt hyprlock, wenn die
 // Shell nicht laeuft, und SUPER+ALT+L holt es auch dann, wenn die Shell bei
 // gesperrter Sitzung abstuerzt (Hyprland: allow_session_lock_restore).
 //

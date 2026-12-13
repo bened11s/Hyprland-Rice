@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# rice-shell — startet, erneuert und beendet die Shell dynamic-island.
+# Aufgerufen vom Autostart und den Shell-Keybinds in ~/.config/hypr/rice.lua.
+#
+#   rice-shell start|restart|kill
+
+set -uo pipefail
+
+# dynamic-island liegt in ~/.local/bin, das ist nicht ueberall im PATH
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+
+NAME="dynamic-island"
+
+# PIDs der laufenden Shell (nicht per pkill -f, das trifft die eigene Zeile)
+shell_pids() {
+    local pid
+    # unter NixOS heisst der Prozess nach dem Nix-Wrapper (comm: max. 15 Zeichen)
+    for pid in $(pgrep -u "$(id -u)" -x 'qs|quickshell|\.quickshell-wra' 2>/dev/null); do
+        if tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q -- "-c $NAME "; then
+            echo "$pid"
+        fi
+    done
+}
+
+running() { [ -n "$(shell_pids)" ]; }
+stopped() { ! running; }
+
+wait_for() {  # wait_for <zehntelsekunden> <bedingung>
+    local i
+    for ((i = 0; i < $1; i++)); do
+        "$2" && return 0
+        sleep 0.1
+    done
+    "$2"
+}
+
+stop_shell() {
+    stopped && return 0
+    qs -c "$NAME" kill >/dev/null 2>&1
+    wait_for 20 stopped && return 0
+    # Falls die IPC den Kill nicht angenommen hat: direkt per PID
+    local pid
+    for pid in $(shell_pids); do kill "$pid" 2>/dev/null; done
+    wait_for 20 stopped
+}
+
+start_shell() {
+    # ueber die CLI, sonst fehlt die MALLOC-Env (shell.py SHELL_ENV)
+    running || setsid -f dynamic-island shell -d >/dev/null 2>&1
+    if wait_for 50 running; then
+        # Sperren bei Inaktivitaet macht die Shell selbst
+        pkill -x hypridle 2>/dev/null
+        return 0
+    fi
+    # ohne Shell sperrt hypridle
+    pidof -q hypridle || { command -v hypridle >/dev/null && setsid -f hypridle >/dev/null 2>&1; }
+    hyprctl notify -1 4000 "rgb(ffaa00)" "Shell startet nicht, Log: qs -c $NAME log" >/dev/null 2>&1
+    return 1
+}
+
+case "${1:-}" in
+    start) start_shell ;;
+    restart) stop_shell; start_shell ;;
+    kill) stop_shell ;;
+    *) echo "rice-shell start|restart|kill" >&2; exit 1 ;;
+esac

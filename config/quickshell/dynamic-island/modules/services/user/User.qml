@@ -64,7 +64,7 @@ Singleton {
 
     // Wie Abmelden im Power-Menue (Spotify-Prefs sichern, dann Hyprland beenden)
     function logout(): void {
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/session-exit.sh", "logout"]);
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/dynamic-island/scripts/session-exit.sh", "logout"]);
     }
 
     function parse(text: string): var {

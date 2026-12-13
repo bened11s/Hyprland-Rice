@@ -1,0 +1,9 @@
+#!/bin/sh
+# `session list`: Sitzungen als JSON. `session <befehl>`: startet eine, ueber die
+# Login-Shell des Nutzers wie SDDM, sonst fehlt PATH aus z. B. config.fish.
+case $1 in
+    list)
+        python3 /usr/local/lib/login-screen/sessions.py /usr |
+            jq 'sort_by(.id) | map(.exec = ["/usr/local/lib/login-screen/session"] + .exec)' ;;
+    *) exec "$SHELL" -l -c "exec $*" ;;
+esac

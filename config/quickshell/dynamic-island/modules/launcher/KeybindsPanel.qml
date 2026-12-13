@@ -12,7 +12,7 @@ import qs.modules.launcher.clipboard
 // (topOffset, cardRadius, inset, active -> outerWidth/outerHeight).
 //
 // Die Eintraege kommen live aus Hyprland (HyprBinds): jeder Bind mit
-// Beschreibung "Gruppe|Text" in hypr/profiles/simple.lua landet hier, dazu
+// Beschreibung "Gruppe|Text" in hypr/rice.lua landet hier, dazu
 // die Kuerzel aktiver Plugins (Manifest `keybinds`) und eigene. Oben ein
 // Suchfeld, darunter die Gruppen in drei Spalten (aufgefuellt nach Hoehe).
 // Klick auf eine Zeile (oder Enter: per Pfeiltasten gewaehlte Zeile, sonst

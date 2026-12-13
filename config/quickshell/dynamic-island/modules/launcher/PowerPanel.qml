@@ -22,17 +22,17 @@ Item {
     // `danger`: markiert in der Fehlerfarbe statt in der Akzentfarbe
     readonly property var actions: [
         { label: "Sperren", icon: "lock",
-          command: [Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"] },
+          command: [Quickshell.env("HOME") + "/.config/dynamic-island/scripts/lock.sh"] },
         { label: "Abmelden", icon: "logout",
-          command: [Quickshell.env("HOME") + "/.config/hypr/scripts/session-exit.sh", "logout"] },
-        // Standby laeuft ueber scripts/sleep.sh: zweite Anforderung innerhalb
-        // von 5 s bestaetigt, ein Fehlklick allein legt den Rechner nicht schlafen.
+          command: [Quickshell.env("HOME") + "/.config/dynamic-island/scripts/session-exit.sh", "logout"] },
         { label: "Standby", icon: "bedtime",
-          command: [Quickshell.env("HOME") + "/.config/hypr/scripts/sleep.sh"] },
+          // scripts/sleep.sh: zweite Anforderung innerhalb von 5 s bestaetigt,
+          // ein Fehlklick allein legt den Rechner nicht schlafen.
+          command: [Quickshell.env("HOME") + "/.config/dynamic-island/scripts/sleep.sh"] },
         { label: "Neustart", icon: "restart_alt", danger: true,
-          command: [Quickshell.env("HOME") + "/.config/hypr/scripts/session-exit.sh", "reboot"] },
+          command: [Quickshell.env("HOME") + "/.config/dynamic-island/scripts/session-exit.sh", "reboot"] },
         { label: "Ausschalten", icon: "power_settings_new", danger: true,
-          command: [Quickshell.env("HOME") + "/.config/hypr/scripts/session-exit.sh", "poweroff"] }
+          command: [Quickshell.env("HOME") + "/.config/dynamic-island/scripts/session-exit.sh", "poweroff"] }
     ]
 
     // Etwas breiter als die Blaetter-Seiten (548): Kacheln mit Luft

@@ -1,0 +1,11 @@
+[Unit]
+Description=Wallpaper und Farben fuer den Login-Screen
+ConditionUser=!@system
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/login-screen/sync
+
+[Install]
+WantedBy=default.target

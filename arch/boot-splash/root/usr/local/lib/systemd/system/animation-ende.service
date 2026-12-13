@@ -1,0 +1,6 @@
+[Unit]
+Description=Startanimation an den Login uebergeben
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/boot-splash/animation-ende

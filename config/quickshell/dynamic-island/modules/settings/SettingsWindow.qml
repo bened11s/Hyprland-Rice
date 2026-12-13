@@ -11,7 +11,7 @@ import Quickshell
 // und SUPER + C schliesst es nur, wenn es selbst das aktive Fenster ist.
 // Hyprland setzt es schwebend und mittig und laesst Rand, Schatten und
 // Transparenz weg (Fenster-Regel "dynamic-island-settings" in
-// profiles/simple.lua). Das Fenster ist etwas groesser als die Karte, damit
+// rice.lua). Das Fenster ist etwas groesser als die Karte, damit
 // deren Schatten Platz hat; Klicks nimmt nur die Karte an (mask).
 //
 // Groesse: an den Kanten und Ecken der Karte ziehen (oder SUPER + rechte

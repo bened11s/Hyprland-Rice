@@ -93,7 +93,7 @@ Item {
     // Glocke, Datum, "Jetzt laeuft" und kurze Systemwerte. Alles Weitere sind
     // Untermenues – Launcher-Modi wie Apps oder Power (LauncherState.views):
     // Medien, Steuerung, Benachrichtigungen, System. Aufruf per Tastenkuerzel
-    // (simple.lua), Launcher-Befehl (`>medien` ...) oder Blaettern mit dem
+    // (rice.lua), Launcher-Befehl (`>medien` ...) oder Blaettern mit dem
     // Mausrad bzw. Wischen; der Seiten-Indikator unten zeigt die Position.
     readonly property bool cardShown: expanded && !launcherOpen && !authOpen
     readonly property bool overviewShown: docked && cardShown

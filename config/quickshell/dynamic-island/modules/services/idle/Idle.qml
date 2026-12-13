@@ -11,9 +11,9 @@ import qs.modules.services.media
 import qs.modules.services.system
 
 // Inaktivitaet: abdunkeln -> sperren -> Bildschirme aus -> (optional) Ruhezustand.
-// Ersetzt hypridle im simple-Profil (hyprland.lua startet es dort nicht).
+// Ersetzt hypridle (startet nur, wenn die Shell es nicht tut: scripts/rice-shell).
 //
-// Gesperrt wird ueber hypr/scripts/lock.sh (Shell-Lock, sonst hyprlock), auch
+// Gesperrt wird ueber dynamic-island/scripts/lock.sh (Shell-Lock, sonst hyprlock), auch
 // vor dem Ruhezustand und bei `loginctl lock-session`. idlehelper.py haelt den
 // D-Bus-Namen org.freedesktop.ScreenSaver (Browser/Player melden dort laufende
 // Videos) und die logind-Verzoegerung, damit vor dem Schlafen gesperrt ist.
@@ -32,7 +32,7 @@ Singleton {
     id: root
 
     readonly property string helper: Quickshell.shellPath("modules/services/idle/idlehelper.py")
-    readonly property string lockScript: Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"
+    readonly property string lockScript: Quickshell.env("HOME") + "/.config/dynamic-island/scripts/lock.sh"
 
     readonly property bool enabled: Config.idle.enabled
     // [{ app, reason }] von ScreenSaver.Inhibit

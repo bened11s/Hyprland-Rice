@@ -331,7 +331,7 @@ ColumnLayout {
         case "record": Recorder.toggle(); return;
         case "screenshot": root.takeScreenshot(false, false); return;
         case "dnd": Notifications.toggleDnd(); return;
-        case "lock": Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"]); return;
+        case "lock": Quickshell.execDetached([Quickshell.env("HOME") + "/.config/dynamic-island/scripts/lock.sh"]); return;
         case "power": root.toggleMenu("power"); return;
         case "volume":
         case "mic": root.openAudio(); return;
@@ -1242,7 +1242,7 @@ ColumnLayout {
         CircleToggle {
             icon: "lock"
             active: false
-            onToggled: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"])
+            onToggled: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/dynamic-island/scripts/lock.sh"])
         }
     }
 
