@@ -26,21 +26,55 @@ case $src in *://*) command -v yt-dlp >/dev/null || { echo "fehlt: yt-dlp (pacma
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# Was yt-dlp geladen hat: in.mp4, in.mkv …, keine halben Dateien
+downloaded() {
+    find "$work" -maxdepth 1 -type f -name 'in*' \
+        ! -name '*.part' ! -name '*.ytdl' ! -name '*.temp.*' -print | head -n 1
+}
+
+# Fehlerzeile von yt-dlp in etwas Lesbares uebersetzen
+explain() {
+    case $1 in
+        *"is unavailable"*|*"not available"*|*"removed by the uploader"*|*"HTTP Error 404"*)
+            echo "Dieses Video gibt es nicht (mehr), es ist privat, oder der Link ist unvollstaendig" ;;
+        *"Private video"*)   echo "Das Video ist privat" ;;
+        *"Sign in"*|*"age"*) echo "Das Video braucht eine Anmeldung (Altersbeschraenkung)" ;;
+        *"Unsupported URL"*) echo "Das ist kein Link, den yt-dlp versteht" ;;
+        "")                  echo "yt-dlp hat nichts geladen" ;;
+        *)                   echo "Download fehlgeschlagen: $1" ;;
+    esac
+}
+
 echo "==> Quelle holen"
 case $src in
-    *://*) yt-dlp --no-playlist --quiet --no-warnings \
+    *://*)
+        if ! yt-dlp --no-playlist --quiet --no-warnings \
                -f "bv*[height<=1080]+ba/b[height<=1080]/b" \
-               -o "$work/in.%(ext)s" "$src" ;;
-    *)     cp -- "$src" "$work/in" ;;
+               -o "$work/in.%(ext)s" "$src" 2>"$work/yt.err"; then
+            reason=$(grep -m 1 '^ERROR:' "$work/yt.err" 2>/dev/null || true)
+            reason=$(printf '%s' "$reason" | sed 's/^ERROR: *//; s/^\[[a-z]*\] *//')
+            echo "Quelle nicht ladbar – $(explain "$reason")" >&2
+            exit 1
+        fi
+        ;;
+    *)
+        [ -f "$src" ] || { echo "Datei nicht gefunden: $src" >&2; exit 1; }
+        cp -- "$src" "$work/in"
+        ;;
 esac
-input=$(ls "$work"/in | head -n 1)
-[ -n "$input" ] || { echo "Quelle nicht lesbar: $src" >&2; exit 1; }
+
+input=$(downloaded)
+[ -n "$input" ] || { echo "Quelle nicht ladbar – es kam keine Datei an" >&2; exit 1; }
 
 echo "==> Bilder rechnen"
 mkdir "$work/frames"
-ffmpeg -nostdin -loglevel error -i "$input" \
-    -vf "fps=20,scale=720:720:force_original_aspect_ratio=decrease:force_divisible_by=2" \
-    -start_number 0 -frames:v 150 "$work/frames/%d.png"
+if ! ffmpeg -nostdin -loglevel error -i "$input" \
+        -vf "fps=20,scale=720:720:force_original_aspect_ratio=decrease:force_divisible_by=2" \
+        -start_number 0 -frames:v 150 "$work/frames/%d.png" 2>"$work/ff.err"; then
+    sed -n '1,3p' "$work/ff.err" >&2
+    echo "ffmpeg konnte daraus keine Bilder rechnen" >&2
+    exit 1
+fi
 count=$(ls "$work/frames" | wc -l)
 [ "$count" -gt 1 ] || { echo "Es kamen keine bewegten Bilder heraus" >&2; exit 1; }
 
