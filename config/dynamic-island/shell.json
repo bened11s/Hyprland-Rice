@@ -3,13 +3,16 @@
         "profile": ""
     },
     "appearance": {
+        "bootSplash": "",
         "bounce": "mittel",
         "clock": "24h",
+        "exitSplash": "",
         "font": "Noto Sans",
         "language": "de",
         "layout": "notch",
         "opacity": 1,
         "radius": 20,
+        "rebootSplash": "",
         "shadow": false,
         "speed": 1,
         "transparency": 0
@@ -40,6 +43,7 @@
         "adapter": "",
         "autoConnect": [
         ],
+        "devices": "",
         "lowBattery": 15,
         "notify": true,
         "scanSeconds": 60
@@ -66,6 +70,20 @@
         "notifications": true,
         "style": "karte"
     },
+    "login": {
+        "accent": true,
+        "blur": 0,
+        "clock": true,
+        "date": true,
+        "dim": 0,
+        "monitor": "auto",
+        "others": "wallpaper",
+        "power": true,
+        "screens": "",
+        "session": true,
+        "size": 100,
+        "style": "streifen"
+    },
     "media": {
         "cover": "rund",
         "lyrics": true,
@@ -73,6 +91,9 @@
     },
     "monitors": {
         "editor": ""
+    },
+    "network": {
+        "wifi": ""
     },
     "notch": {
         "batteries": true,
@@ -150,6 +171,11 @@
     "system": {
         "info": "",
         "updateCheckHours": 12
+    },
+    "users": {
+        "add": "",
+        "edit": "",
+        "list": ""
     },
     "vpn": {
         "custom": [

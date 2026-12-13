@@ -3281,9 +3281,9 @@
       {
         "id": "wmx57tjszif",
         "type": "nowplaying",
-        "x": 0.0409,
-        "y": 0.0961,
-        "size": 0.779,
+        "x": 0.5,
+        "y": 0.2358,
+        "size": 1.298,
         "monitor": "DVI-I-2",
         "opts": {
           "style": "cover",
@@ -3296,15 +3296,29 @@
       {
         "id": "wmx57txbb74",
         "type": "system",
-        "x": 0.9278,
-        "y": 0.0802,
-        "size": 1,
+        "x": 0.9343,
+        "y": 0.0789,
+        "size": 0.934,
         "monitor": "DVI-I-2",
         "opts": {
           "style": "ringe",
           "gpu": true,
           "temps": true,
           "disk": false,
+          "color": "hell",
+          "accent": "primary"
+        }
+      },
+      {
+        "id": "wmxizmavrph",
+        "type": "lyrics",
+        "x": 0.5,
+        "y": 0.3677,
+        "size": 0.509,
+        "monitor": "DVI-I-2",
+        "opts": {
+          "lines": 3,
+          "align": "mitte",
           "color": "hell"
         }
       }

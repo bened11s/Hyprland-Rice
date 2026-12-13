@@ -25,8 +25,10 @@ Item {
           command: [Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"] },
         { label: "Abmelden", icon: "logout",
           command: [Quickshell.env("HOME") + "/.config/hypr/scripts/session-exit.sh", "logout"] },
+        // Standby laeuft ueber scripts/sleep.sh: zweite Anforderung innerhalb
+        // von 5 s bestaetigt, ein Fehlklick allein legt den Rechner nicht schlafen.
         { label: "Standby", icon: "bedtime",
-          command: ["systemctl", "suspend"] },
+          command: [Quickshell.env("HOME") + "/.config/hypr/scripts/sleep.sh"] },
         { label: "Neustart", icon: "restart_alt", danger: true,
           command: [Quickshell.env("HOME") + "/.config/hypr/scripts/session-exit.sh", "reboot"] },
         { label: "Ausschalten", icon: "power_settings_new", danger: true,

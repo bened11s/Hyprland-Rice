@@ -479,7 +479,9 @@ Singleton {
     }
 
     // monitors.lua per lua als JSON lesen: [{ output, … }]; "null" = kaputt,
-    // "[]" = fehlt
+    // "[]" = fehlt. Zwei Formate: `return { … }` (so schreibt diese Seite)
+    // und `hl.monitor({ … })`-Zeilen (so schreibt das Bildschirm-Fenster,
+    // modules/services/monitors) – die Zeilen werden hier mitgesammelt.
     Process {
         id: rulesProc
 
@@ -517,19 +519,23 @@ Singleton {
         }
     }
 
-    readonly property string luaDump: 'local ok, t = pcall(dofile, os.getenv("MONITORS_FILE")) '
-        + 'if not ok or type(t) ~= "table" then io.write("null") return end '
+    readonly property string luaDump: 'local out = {} '
+        + 'hl = { monitor = function(t) if type(t) == "table" then out[#out + 1] = t end end } '
+        + 'local ok, t = pcall(dofile, os.getenv("MONITORS_FILE")) '
+        + 'if not ok then io.write("null") return end '
+        + 'local list = out '
+        + 'if type(t) == "table" and #t > 0 then list = t end '
         + 'local function s(v) return \'"\' .. tostring(v):gsub(\'[%c"\\\\]\', function(c) return string.format("\\\\u%04x", c:byte()) end) .. \'"\' end '
-        + 'local out = {} '
-        + 'for _, m in ipairs(t) do if type(m) == "table" and type(m.output) == "string" then '
+        + 'local parts = {} '
+        + 'for _, m in ipairs(list) do if type(m) == "table" and type(m.output) == "string" then '
         + '  local f = {} '
         + '  for k, v in pairs(m) do local tv = type(v) '
         + '    if tv == "string" then f[#f + 1] = s(k) .. ":" .. s(v) '
         + '    elseif tv == "number" or tv == "boolean" then f[#f + 1] = s(k) .. ":" .. tostring(v) end '
         + '  end '
-        + '  out[#out + 1] = "{" .. table.concat(f, ",") .. "}" '
+        + '  parts[#parts + 1] = "{" .. table.concat(f, ",") .. "}" '
         + 'end end '
-        + 'io.write("[" .. table.concat(out, ",") .. "]")'
+        + 'io.write("[" .. table.concat(parts, ",") .. "]")'
 
     Timer {
         id: saveGuard

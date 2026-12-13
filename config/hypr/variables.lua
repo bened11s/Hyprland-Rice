@@ -54,8 +54,9 @@ return {
     volumeMax = 100,
     cursorTheme = "breeze_cursors",
     cursorSize = 24,
-    -- ohne eingerichtete Hibernation scheitert suspend-then-hibernate -> nur Standby
-    sleepGestureCmd = "systemctl suspend-then-hibernate || systemctl suspend",
+    -- Standby laeuft ueber scripts/sleep.sh: eine Anforderung reicht nicht,
+    -- innerhalb von 5 s muss sie wiederholt werden.
+    sleepGestureCmd = "$HOME/.config/hypr/scripts/sleep.sh",
 
     ------------------
     ---- KEYBINDS ----

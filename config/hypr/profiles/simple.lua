@@ -101,9 +101,10 @@ local cfg = {
 	volumeMax = 100,
 	brightnessStep = 5,
 
-	-- Energie
-	-- ohne eingerichtete Hibernation scheitert suspend-then-hibernate -> nur Standby
-	sleepCmd = "systemctl suspend-then-hibernate || systemctl suspend",
+	-- Energie: Standby muss zweimal ausgeloest werden (scripts/sleep.sh).
+	-- Der Rechner ging am 11.12. versehentlich schlafen, weil ein einzelner
+	-- Fehlgriff direkt `systemctl suspend` ausgefuehrt hat.
+	sleepCmd = home .. "/.config/hypr/scripts/sleep.sh",
 
 }
 
@@ -334,8 +335,8 @@ hl.on("hyprland.start", function()
 	-- Bluetooth-Medientasten an MPRIS weiterreichen
 	hl.exec_cmd("mpris-proxy")
 
-	-- Passwortdialoge und KDE-Schluesselbund auch unter Hyprland.
-	hl.exec_cmd("pgrep -f '^/usr/lib/polkit-kde-authentication-agent-1$' >/dev/null || /usr/lib/polkit-kde-authentication-agent-1")
+	-- Passwortdialoge kommen von der Shell (PolkitAgent in dynamic-island);
+	-- der KDE-Agent wuerde sich nur streiten. KDE-Schluesselbund bleibt.
 	hl.exec_cmd("kwalletd6")
 
 	-- Shell dieses Profils starten (Zuordnung steht in hypr-profile):

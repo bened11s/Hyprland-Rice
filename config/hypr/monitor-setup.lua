@@ -140,8 +140,9 @@ function M.offset(name)
         if offset then return offset end
     end
     -- Mit monitors.lua gilt nur, was dort steht; ein nicht eingetragener
-    -- Monitor nimmt 1-10. Ohne Datei wird automatisch vergeben.
-    if M.configured then return 0 end
+    -- Monitor nimmt 1-10. Nennt aber keine Regel eine Workspace-Gruppe
+    -- (kein `workspaces = …`), wird wie ohne Datei nach Position vergeben.
+    if M.configured and next(M.offsets) ~= nil then return 0 end
     return auto_offset(name)
 end
 

@@ -307,6 +307,68 @@ Singleton {
              + `mirror = '${mirror}', vrr = ${vrr} })`;
     }
 
+    // ------------------------------------------------- Datei lesen ----
+    // Regeln, die schon in monitors.lua stehen ({ output: { mode, …, workspaces } }).
+    // Beim Speichern bleiben unbekannte Felder (workspaces …) erhalten, auch
+    // fuer Monitore, die gerade nicht haengen.
+    property var fileRules: ({})
+    property bool fileRulesLoaded: false
+
+    function readFileRules(): void {
+        if (!rulesProc.running)
+            rulesProc.running = true;
+    }
+
+    // monitors.lua per lua als JSON lesen; tolerant fuer beide Formate:
+    // `return { … }` (so wird geschrieben) und `hl.monitor({ … })` (alt).
+    readonly property string luaDump: 'local out = {} '
+        + 'hl = { monitor = function(t) if type(t) == "table" then out[#out + 1] = t end end } '
+        + 'local ok, t = pcall(dofile, os.getenv("MONITORS_FILE")) '
+        + 'if not ok then io.write("[]") return end '
+        + 'local list = out '
+        + 'if type(t) == "table" and #t > 0 then list = t end '
+        + 'local function s(v) return \'"\' .. tostring(v):gsub(\'[%c"\\\\]\', function(c) return string.format("\\\\u%04x", c:byte()) end) .. \'"\' end '
+        + 'local parts = {} '
+        + 'for _, m in ipairs(list) do if type(m) == "table" and type(m.output) == "string" then '
+        + '  local f = {} '
+        + '  for k, v in pairs(m) do local tv = type(v) '
+        + '    if tv == "string" then f[#f + 1] = s(k) .. ":" .. s(v) '
+        + '    elseif tv == "number" or tv == "boolean" then f[#f + 1] = s(k) .. ":" .. tostring(v) end '
+        + '  end '
+        + '  parts[#parts + 1] = "{" .. table.concat(f, ",") .. "}" '
+        + 'end end '
+        + 'io.write("[" .. table.concat(parts, ",") .. "]")'
+
+    Process {
+        id: rulesProc
+
+        environment: ({ MONITORS_FILE: root.luaPath })
+        command: ["sh", "-c", 'if [ ! -e "$MONITORS_FILE" ]; then echo "[]"; exit 0; fi; '
+            + 'L=$(command -v lua || command -v luajit || command -v lua5.4 || command -v lua5.1) || { echo "[]"; exit 0; }; '
+            + 'exec "$L" -e "$1"', "sh", root.luaDump]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let list = [];
+                try {
+                    list = JSON.parse(text.trim());
+                } catch (e) {
+                    list = [];
+                }
+                const next = {};
+                for (const m of (Array.isArray(list) ? list : [])) {
+                    if (!m || typeof m.output !== "string")
+                        continue;
+                    const r = Object.assign({}, m);
+                    delete r.output;
+                    next[m.output] = r;
+                }
+                root.fileRules = next;
+                root.fileRulesLoaded = true;
+            }
+        }
+    }
+
     function apply(): void {
         if (!root.loaded)
             return;
@@ -417,9 +479,47 @@ with open(path) as f:
         raise RuntimeError("Gespeicherte Monitorregeln stimmen nicht ueberein")
 `
 
+    // Lua-String (JSON-Escapes sind auch in Lua gueltig)
+    function luaString(v: var): string {
+        return JSON.stringify(String(v));
+    }
+
+    function luaValue(v: var): string {
+        if (typeof v === "string")
+            return root.luaString(v);
+        if (typeof v === "number")
+            return String(v);
+        if (typeof v === "boolean")
+            return v ? "true" : "false";
+        return "nil";
+    }
+
+    // Ein Eintrag fuer monitors.lua. Felder der alten Regel bleiben erhalten
+    // (workspaces …), die von hier verwalteten werden ueberschrieben.
+    function ruleObject(m: var, old: var): var {
+        const managed = ["mode", "position", "scale", "transform", "mirror", "vrr", "disabled"];
+        const out = Object.assign({}, old ?? {});
+        for (const k of managed)
+            delete out[k];
+        if (!root.eff(m.name, "enabled", !m.disabled)) {
+            out.disabled = true;
+            return out;
+        }
+        out.mode = root.eff(m.name, "mode", root.currentModeString(m));
+        out.position = `${root.eff(m.name, "x", m.x)}x${root.eff(m.name, "y", m.y)}`;
+        out.scale = root.eff(m.name, "scale", m.scale);
+        out.transform = root.eff(m.name, "transform", m.transform);
+        // IMMER explizit (leer = kein Spiegel), sonst haengt ein alter Spiegel
+        out.mirror = root.eff(m.name, "mirror", m.mirrorOf);
+        // vrr IMMER Int: -1 unset/global, 0 aus, 1 ein, 2/3 Vollbild
+        out.vrr = root.eff(m.name, "vrr", m.vrr);
+        return out;
+    }
+
     // Aktuellen (entwurfsfreien) Stand aller Monitore als Lua-Datei.
     // Die Regeln stehen NACH den festen in hyprland.lua (dofile am Ende),
-    // damit sie gewinnen.
+    // damit sie gewinnen. Format: `return { … }` – das ist die Form, die
+    // monitor-setup.lua liest (hl.monitor-Zeilen kennt es nicht).
     function persist(): void {
         if (root.busy || !root.loaded)
             return;
@@ -430,13 +530,36 @@ with open(path) as f:
             `-- Wird von hyprland.lua per dofile geladen und gewinnt gegen die`,
             `-- festen Regeln dort. Von Hand durfen geaendert werden; der`,
             `-- Manager schreibt diese Datei beim Speichern neu.`,
-            ""
+            "",
+            "return {"
         ];
-        // Entwurf zuerst anwenden, damit die Datei dem entspricht, was gerade
-        // sichtbar ist – apply() leert danach den Entwurf, deshalb die Zeilen
-        // JETZT aus dem aktuellen Zustand bauen (inkl. Draft-Werte).
-        for (const m of root.monitors)
-            lines.push(root.ruleFor(m, true));
+
+        // Angeschlossene Monitore: Live-Werte, alter Rest (z. B. workspaces)
+        const used = {};
+        const entries = [];
+        for (const m of root.monitors) {
+            const key = root.persistentOutput(m);
+            const old = root.fileRules[key] ?? root.fileRules[m.name] ?? {};
+            used[key] = true;
+            used[m.name] = true;
+            entries.push([key, root.ruleObject(m, old)]);
+        }
+        // Gerade nicht angeschlossen: Regel unveraendert behalten
+        for (const k of Object.keys(root.fileRules)) {
+            if (used[k])
+                continue;
+            entries.push([k, Object.assign({}, root.fileRules[k])]);
+        }
+
+        for (const [key, rule] of entries) {
+            lines.push("    {");
+            lines.push(`        output = ${root.luaString(key)},`);
+            for (const [k, v] of Object.entries(rule))
+                if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k))
+                    lines.push(`        ${k} = ${root.luaValue(v)},`);
+            lines.push("    },");
+        }
+        lines.push("}", "");
 
         root.busy = true;
         root.status = "Schreibe monitors.lua …";
@@ -457,6 +580,9 @@ with open(path) as f:
             root.busy = false;
             if (code === 0) {
                 root.status = "Gespeichert in monitors.lua";
+                // Datei ist neu – Regelstand fuer den naechsten Merge nachziehen
+                root.fileRulesLoaded = false;
+                root.readFileRules();
                 // KEIN `hyprctl reload` hier! Der laufende Zustand ist schon
                 // per eval gesetzt; ein Reload laesst evdi/DisplayLink alle
                 // Ausgaenge neu durchzaehlen. Quickshell zerstoert dann seine
@@ -467,5 +593,13 @@ with open(path) as f:
                 root.status = "Speichern fehlgeschlagen (Code " + code + ")";
             }
         }
+    }
+
+
+    // Beim Start die Datei lesen, damit der erste Speichervorgang
+    // bestehende Felder (workspaces) kennt.
+    Component.onCompleted: {
+        root.readFileRules();
+        root.refresh();
     }
 }

@@ -81,20 +81,19 @@ Surface {
     // Tasten der offenen Karte, in dieser Reihenfolge: Unteransicht,
     // Kachel-Menue, Kachelraster. Nicht Verarbeitetes schliesst die Karte
     // (Escape/links) – in der Notch das Untermenue, in der Pille die Karte.
+    // WLAN und Bluetooth selbst kommen seit dem Upstream-Refactor ohne
+    // eigene Tastenbedienung aus (schlichte Panels, Details auf den
+    // Einstellungsseiten) – hier bleibt nur das Schliessen.
     function handleKey(event): void {
         event.accepted = true;
 
         if (settings.wifiOpen) {
-            if (settings.wifi && settings.wifi.handleKey(event))
-                return;
             if (event.key === Qt.Key_Escape || event.key === Qt.Key_Left)
                 settings.wifiOpen = false;
             return;
         }
 
         if (settings.bluetoothOpen) {
-            if (settings.bluetooth && settings.bluetooth.handleKey(event))
-                return;
             if (event.key === Qt.Key_Escape || event.key === Qt.Key_Left)
                 settings.bluetoothOpen = false;
             return;
@@ -560,7 +559,6 @@ Surface {
             active: settings.wifiOpen
 
             onClosed: settings.wifiOpen = false
-            onFocusRequested: settings.forceActiveFocus()
         }
 
         Behavior on opacity {
@@ -585,7 +583,6 @@ Surface {
             active: settings.bluetoothOpen
 
             onClosed: settings.bluetoothOpen = false
-            onFocusRequested: settings.forceActiveFocus()
         }
 
         Behavior on opacity {
