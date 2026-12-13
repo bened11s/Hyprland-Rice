@@ -503,11 +503,12 @@ bind("SUPER + SHIFT + L", hl.dsp.exec_cmd(cfg.sleepCmd), desc("Standby", { locke
 
 -- Fenster
 group = "Fenster"
--- SUPER + C: ist das Einstellungs-Fenster der Shell offen, schliesst es das
--- (die Shell meldet "true"), sonst wie gewohnt das aktive Fenster.
+-- SUPER + C: ist das Einstellungs-Fenster der Shell offen, schliesst es das,
+-- sonst wie gewohnt das aktive Fenster. (Frueher ueber `settings dismiss`;
+-- die IPC kennt nur noch open/close/toggle, darum Fenster anhand des Titels.)
 bind("SUPER + C", hl.dsp.exec_cmd(
-	"sh -c '[ \"$(qs -c dynamic-island ipc call settings dismiss 2>/dev/null)\" = true ] "
-	.. "|| hyprctl dispatch \"hl.dsp.window.close()\"'"
+	"sh -c 'if hyprctl clients -j | grep -q dynamic-island-settings; then "
+	.. "qs -c dynamic-island ipc call settings close; else hyprctl dispatch \"hl.dsp.window.close()\"; fi'"
 ), desc("Schließen"))
 bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), desc("Vollbild"))
 bind("SUPER + ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }), desc("Maximieren"))
