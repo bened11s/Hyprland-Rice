@@ -1383,6 +1383,12 @@ var strings = {
     "Kreisel": "Spinner",
     "Neuaufbau": "Rebuild",
     "Netzwelle": "Mesh wave",
+    "Eigene Animationen": "Custom animations",
+    "Plymouth-Animationen des Rice einrichten, baut die initramfs neu": "Set up the rice's Plymouth animations, rebuilds the initramfs",
+    "Einrichten": "Set up",
+    "Läuft …": "Running …",
+    "Braucht python-numpy": "Needs python-numpy",
+    "Themes und initramfs, dauert eine Minute": "Themes and initramfs, takes a minute",
     "Gilt ab dem nächsten Start, fragt nach dem Passwort": "Applies from the next boot, asks for your password",
     // Login-Screen
     "Login-Screen": "Login screen",

@@ -15,6 +15,7 @@
         "rebootSplash": "",
         "shadow": false,
         "speed": 1,
+        "splashSetup": "",
         "transparency": 0
     },
     "bar": {

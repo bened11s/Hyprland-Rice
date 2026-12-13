@@ -400,6 +400,15 @@ Singleton {
             splash: "rebootSplash",
             labels: { "kreisel": "Kreisel", "neuaufbau": "Neuaufbau", "netzwelle": "Netzwelle" }
         },
+        // Unter Arch/CachyOS fehlt `boot-splash` ohne arch/boot-splash/install.sh;
+        // dann steht hier der Knopf dafuer (sonst ist die Zeile weg, meta.unless)
+        "appearance.splashSetup": {
+            group: "Start und Ausschalten",
+            title: "Eigene Animationen",
+            desc: "Plymouth-Animationen des Rice einrichten, baut die initramfs neu",
+            editor: "splash",
+            unless: "bootSplash"
+        },
         // Kopf der Seite Aussehen (modules/settings/wallpaper/WallpaperHero.qml):
         // das gesetzte Bild gross, Knoepfe Wallpaper/Farben – nur Anker
         "wallpaper.hero": { title: "Wallpaper", editor: "wallpaperhero" },
@@ -731,6 +740,9 @@ Singleton {
                 property string bootSplash: ""
                 property string exitSplash: ""
                 property string rebootSplash: ""
+                // nur Anker der Zeile "Animationen einrichten" (editor "splash"),
+                // steht nur da, solange `boot-splash` fehlt
+                property string splashSetup: ""
             }
 
             property JsonObject vpn: JsonObject {

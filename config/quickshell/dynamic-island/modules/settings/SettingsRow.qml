@@ -510,6 +510,7 @@ Item {
                            : row.entry?.editor === "monitors" ? monitorsEditor
                            : row.entry?.editor === "vpn" ? vpnEditor
                            : row.entry?.editor === "system" ? systemEditor
+                           : row.entry?.editor === "splash" ? splashEditor
                            : row.entry?.editor === "account" ? accountEditor
                            : row.entry?.editor === "users" ? usersEditor
                            : row.entry?.editor === "useradd" ? userAddEditor
@@ -579,6 +580,12 @@ Item {
             id: systemEditor
 
             SystemEditor {}
+        }
+
+        Component {
+            id: splashEditor
+
+            BootSplashEditor {}
         }
 
         Component {

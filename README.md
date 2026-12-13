@@ -105,15 +105,23 @@ set in the settings window stays. To edit the configs themselves, leave
 
 ### Login screen and animations on Arch
 
-Optional, from the clone. They replace your login manager and Plymouth theme; how
-to go back is at the top of each script. The animations need the `plymouth` hook
-in `/etc/mkinitcpio.conf` and `quiet splash` on the kernel command line.
+Optional, from the clone. The login screen replaces your login manager, the
+animations replace your Plymouth theme; how to go back is at the top of each
+script. They are independent: without the login screen, Plymouth hands the
+picture to your display manager (SDDM, GDM, ...). The animations need the
+`plymouth` hook in `/etc/mkinitcpio.conf` and `splash` on the kernel command
+line.
 
 ```sh
 sudo pacman -S --needed greetd greetd-regreet cage sway swaybg imagemagick jq plymouth python-numpy python-pillow
 sudo arch/login-screen/install.sh   # login screen (greetd)
 sudo arch/boot-splash/install.sh    # boot, shutdown and reboot animations
 ```
+
+Without the login screen, the animations can also be set up from the shell:
+Settings > Appearance > "Eigene Animationen" > "Einrichten" (asks for your
+password, rebuilds the initramfs). Afterwards the rows above choose the boot,
+shutdown and reboot animation.
 
 ### Shell only
 

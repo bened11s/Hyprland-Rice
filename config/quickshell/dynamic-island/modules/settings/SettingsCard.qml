@@ -335,6 +335,10 @@ Surface {
                 // Schluessel, die woanders bedient werden (meta.hidden)
                 if (meta?.hidden)
                     continue;
+                // Zeilen, die nur ohne etwas erscheinen (meta.unless) – etwa
+                // das Einrichten der Animationen, solange `boot-splash` fehlt
+                if ((meta?.unless ?? "") === "bootSplash" && BootSplash.available)
+                    continue;
                 const live = card.liveOptions(meta);
                 // Auswahl, die es auf diesem Rechner nicht gibt
                 if (live?.options.length === 0)
