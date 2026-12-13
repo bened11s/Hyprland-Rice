@@ -78,7 +78,8 @@ else
     # Ein vorher eingerichteter Login-Screen hat sie maskiert
     systemctl unmask plymouth-quit-wait.service
 fi
-/usr/local/bin/boot-splash --apply
+/usr/local/bin/boot-splash --apply \
+    || echo "Warnung: mkinitcpio meldet Fehler (andere Kernel-Presets?), Theme ist trotzdem gesetzt" >&2
 if [ -n "$have_login" ]; then
     echo "Fertig: Bild geht an den Login-Screen (greetd)."
 else

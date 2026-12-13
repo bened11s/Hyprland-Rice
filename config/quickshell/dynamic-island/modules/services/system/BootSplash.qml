@@ -25,9 +25,11 @@ Singleton {
     property string error: ""
 
     // Repo-Wurzel ueber den Symlink ~/.config/hypr -> <repo>/config/hypr;
-    // dort liegt arch/boot-splash/install.sh
-    readonly property string installScript: "root=$(dirname \"$(dirname \"$(readlink -f \"$HOME/.config/hypr\")\")\"); "
-        + "$root/arch/boot-splash/install.sh"
+    // dort liegt arch/boot-splash/install.sh. `~` wird von der Shell des
+    // angemeldeten Nutzers expandiert – pkexec setzt HOME auf /root, deshalb
+    // darf der Pfad nicht erst als root aufgeloest werden.
+    readonly property string installScript: "d=$(dirname \"$(dirname \"$(readlink -f ~/.config/hypr)\")\"); "
+        + "exec pkexec \"$d/arch/boot-splash/install.sh\""
 
     // Fragt ueber Polkit nach dem Passwort
     function set(key: string, look: string): void {
@@ -101,12 +103,18 @@ Singleton {
         stderr: StdioCollector {
             id: problem
         }
-        stdout: StdioCollector {}
+        stdout: StdioCollector {
+            id: output
+        }
         onExited: code => {
             root.installing = false;
             // 126/127: Passwort-Dialog abgebrochen
-            if (code !== 0 && code !== 126 && code !== 127)
-                root.error = problem.text.trim().replace(/^.*install\.sh: /, "");
+            if (code !== 0 && code !== 126 && code !== 127) {
+                const line = (problem.text.trim() || output.text.trim()).split("\n").filter(l => l !== "").pop() ?? "";
+                root.error = line.replace(/^.*(install\.sh|sh): /, "");
+            }
+            if (code !== 0)
+                console.log("boot-splash install: code " + code + "\n" + problem.text.trim() + "\n" + output.text.trim());
             root.check();
         }
     }
