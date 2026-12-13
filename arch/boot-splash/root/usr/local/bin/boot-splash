@@ -20,7 +20,7 @@ if [ -n "$saved" ] && [ -d "$dir$saved" ]; then look=$saved; fi
 case ${1:-} in
     "") echo "$look"; exit ;;
     --apply) ;;
-    *[!a-z-]*) echo "ungueltiger Name: $1" >&2; exit 2 ;;
+    *[!a-z0-9-]*) echo "ungueltiger Name: $1" >&2; exit 2 ;;
     *) look=$1 ;;
 esac
 [ -d "$dir$look" ] || { echo "gibt es nicht: $look" >&2; exit 2; }

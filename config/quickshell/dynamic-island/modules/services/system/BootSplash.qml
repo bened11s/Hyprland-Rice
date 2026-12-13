@@ -74,8 +74,10 @@ Singleton {
 
     // Fragt ueber Polkit nach dem Passwort
     function set(key: string, look: string): void {
-        if (look !== root.looks[key] && !writer.running)
+        if (look !== root.looks[key] && !writer.running) {
+            root.error = "";
             writer.exec(["boot-splash"].concat(root.args[key], look));
+        }
     }
 
     // Einrichten (fragt nach dem Passwort, baut die initramfs neu)
@@ -180,8 +182,18 @@ Singleton {
     Process {
         id: writer
 
-        // Abgebrochen oder nicht: danach gilt, was wirklich gesetzt ist
-        onExited: {
+        stderr: StdioCollector {
+            id: writeProblem
+        }
+        // Abgebrochen oder nicht: danach gilt, was wirklich gesetzt ist.
+        // Fehler (z. B. "ungueltiger Name") sichtbar machen, sonst passiert
+        // beim Klicken scheinbar nichts.
+        onExited: code => {
+            if (code !== 0 && code !== 126 && code !== 127) {
+                const line = writeProblem.text.trim().split("\n").filter(l => l !== "").pop() ?? "";
+                if (line !== "")
+                    root.error = line.replace(/^.*(boot-splash|sh): /, "");
+            }
             reader.running = false;
             reader.running = true;
         }
